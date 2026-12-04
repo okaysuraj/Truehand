@@ -8,6 +8,7 @@ import OrderDetailScreen from '../../screens/shop/OrderDetailScreen';
 import OrderSuccessConfirmationScreen from '../../screens/shop/OrderSuccessConfirmationScreen';
 import AddEditProductScreen from '../../screens/shop/AddEditProductScreen';
 import CartContents from '../../components/CartContents';
+import ProductGalleryScreen from '../../screens/shop/ProductGalleryScreen';
 export default [
   {
     names: ['HelpCenter', 'HelpCenterScreen'],
@@ -74,7 +75,7 @@ export default [
   },
   {
     names: ['ProductImageGallery'],
-    feature: 'gallery',
+    component: ProductGalleryScreen,
     options: {
       presentation: 'transparentModal',
       headerShown: false,
@@ -120,7 +121,7 @@ export default [
   },
   {
     names: ['ProductImageGalleryFullscreen', 'ProductImageGalleryFullscreenScreen'],
-    feature: 'gallery',
+    component: ProductGalleryScreen,
   },
   {
     names: ['Reorder', 'ReorderScreen'],

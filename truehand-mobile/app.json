@@ -2,6 +2,7 @@
   "expo": {
     "name": "TrueHand",
     "slug": "truehand-mobile",
+    "scheme": "truehand",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",

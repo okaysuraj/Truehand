@@ -1,159 +1,117 @@
 import React from 'react';
-import {
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  View,
-  Image,
-  Alert,
-  ActivityIndicator,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Image, Alert } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
+import { Screen, Text, Button, Group, Section, Notice, TouchableOpacity } from '../../components/ui';
+import { LoadingState, StatusPill } from '../../components/ui/Feedback';
 import { useOrderStore } from '../../store/useOrderStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import api from '../../services/api';
-import { colors } from '../../theme/theme';
 import { createOrderDetailHook } from '../../../../shared/order-detail';
 import { formatValue } from '../../../../shared/feature-contract';
+import { colors, typography } from '../../theme/theme';
+
 const useOrderDetail = createOrderDetailHook(React, api);
+
 export default function OrderDetailScreen({ navigation, route }) {
   const id = route?.params?.id || route?.params?.orderId;
   const userId = useAuthStore((state) => state.user?.id);
-  const focused = useIsFocused();
-  const detail = useOrderDetail(id, userId, focused);
+  const detail = useOrderDetail(id, userId, useIsFocused());
   const order = detail.order;
-  const cancel = () =>
-    Alert.alert('Cancel this unpaid order?', 'Reserved stock will be released.', [
-      {
-        text: 'Keep order',
-        style: 'cancel',
-      },
-      {
-        text: 'Cancel order',
-        onPress: detail.cancel,
-      },
-    ]);
+
   const resume = () => {
     const current = detail.resumeOrder();
     if (!current) return;
     useOrderStore.setState({
       currentOrder: current,
       checkoutData: {
-        address: {
-          id: current.addressId,
-          streetAddress: current.deliveryAddress,
-        },
+        address: { id: current.addressId, streetAddress: current.deliveryAddress },
         resume: true,
       },
     });
     navigation.navigate('OrderSummary');
   };
+
+  const cancel = () =>
+    Alert.alert(
+      'Cancel this unpaid order?',
+      'Reserved stock will be released.',
+      [
+        { text: 'Keep order', style: 'cancel' },
+        { text: 'Cancel order', style: 'destructive', onPress: detail.cancel },
+      ],
+    );
+
   return (
-    <SafeAreaView
-      style={{
-        flex: 1,
-        backgroundColor: colors['surface-linen'],
-      }}
-    >
-      <ScrollView
-        contentContainerStyle={{
-          padding: 24,
-          gap: 20,
-        }}
-      >
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text>Back</Text>
-        </TouchableOpacity>
-        <Text
-          style={{
-            fontFamily: 'EBGaramond_500Medium',
-            fontSize: 32,
-            color: colors['forest-green'],
-          }}
-        >
-          Order details
-        </Text>
-        {detail.loading && <ActivityIndicator />}
-        {!!detail.error && (
-          <View>
-            <Text accessibilityRole="alert">{detail.error}</Text>
-            <TouchableOpacity onPress={detail.retry}>
-              <Text>Retry</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-        {order && (
-          <>
-            <Text>{order.orderNumber}</Text>
-            <Text>Placed: {formatValue(order.createdAt, 'date')}</Text>
-            <Text>Status: {order.status}</Text>
-            <Text>Payment: {order.paymentStatus}</Text>
-            <Text>Delivery address: {order.deliveryAddress}</Text>
-            {order.orderItems?.map((item) => (
-              <View
-                key={item.id}
-                style={{
-                  borderBottomWidth: 1,
-                  borderColor: colors.outline,
-                  paddingVertical: 16,
-                  gap: 12,
-                }}
-              >
-                {!!item.imageUrl && (
-                  <Image
-                    style={{
-                      width: 96,
-                      height: 96,
-                    }}
-                    source={{
-                      uri: item.imageUrl,
-                    }}
-                    accessibilityLabel={item.productName}
-                  />
-                )}
-                <Text>{item.productName}</Text>
-                {!!item.variantSku && <Text>Purchased SKU: {item.variantSku}</Text>}
-                {!!item.variantDescription && (
-                  <Text>Purchased options: {item.variantDescription}</Text>
-                )}
-                <Text>
-                  {item.quantity} x {formatValue(item.priceAtPurchase, 'money')}
+    <Screen
+      navigation={navigation}
+      title="Order details"
+      onRefresh={detail.retry}
+      refreshing={detail.loading}
+      listData={order?.orderItems || []}
+      keyExtractor={(item) => String(item.id)}
+      renderItem={({ item }) => (
+        <Group style={{ padding: 18, gap: 10 }}>
+          <TouchableOpacity
+            onPress={() =>
+              item.productId &&
+              navigation.navigate('ProductDetail', {
+                productId: item.productId,
+                id: item.productId,
+              })
+            }
+            disabled={!item.productId}
+            accessibilityLabel={`View ${item.productName}`}
+            style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14 }}
+          >
+            {item.imageUrl && (
+              <Image
+                source={{ uri: item.imageUrl }}
+                accessibilityLabel={item.productName}
+                style={{ width: 76, height: 90, borderRadius: 12, backgroundColor: '#ECEEE8' }}
+              />
+            )}
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text style={typography.labelMd}>{item.productName}</Text>
+              {!!(item.variantDescription || item.variantSku) && (
+                <Text style={{ color: colors.outline }}>
+                  {item.variantDescription || item.variantSku}
                 </Text>
-                {Number(item.discountAmount) > 0 && (
-                  <Text>Line discount: {formatValue(item.discountAmount, 'money')}</Text>
-                )}
-              </View>
-            ))}
-            <Text>Total: {formatValue(order.totalAmount, 'money')}</Text>
-            <Text>
-              Estimated delivery:{' '}
-              {order.delivery?.estimatedDeliveryTime
-                ? formatValue(order.delivery.estimatedDeliveryTime, 'date')
-                : 'Awaiting a delivery estimate'}
-            </Text>
-            {detail.canResume && (
-              <>
-                <TouchableOpacity disabled={detail.busy} onPress={resume}>
-                  <Text>Complete payment</Text>
-                </TouchableOpacity>
-                <TouchableOpacity disabled={detail.busy} onPress={cancel}>
-                  <Text>Cancel unpaid order</Text>
-                </TouchableOpacity>
-              </>
-            )}
+              )}
+              <Text>
+                {item.quantity} × {formatValue(item.priceAtPurchase, 'money')}
+              </Text>
+              {Number(item.discountAmount) > 0 && (
+                <Text style={{ color: colors.primary }}>
+                  Discount {formatValue(item.discountAmount, 'money')}
+                </Text>
+              )}
+            </View>
+          </TouchableOpacity>
+        </Group>
+      )}
+      listFooter={
+        order && (
+          <>
+            <Group style={{ padding: 20, gap: 8 }}>
+              <Text style={typography.labelMd}>Delivery address</Text>
+              <Text>{order.deliveryAddress}</Text>
+              <Text style={{ color: colors.outline }}>
+                Estimated arrival:{' '}
+                {order.delivery?.estimatedDeliveryTime
+                  ? formatValue(order.delivery.estimatedDeliveryTime, 'date')
+                  : 'Awaiting an estimate'}
+              </Text>
+            </Group>
             {order.paymentStatus === 'PAID' && (
-              <TouchableOpacity
-                onPress={() =>
-                  navigation.navigate('Tracking', {
-                    id: order.id,
-                  })
-                }
+              <Button
+                icon="bicycle-outline"
+                onPress={() => navigation.navigate('Tracking', { id: order.id })}
               >
-                <Text>Delivery tracking</Text>
-              </TouchableOpacity>
+                Track your delivery
+              </Button>
             )}
-            <TouchableOpacity
+            <Button
+              variant="secondary"
               onPress={() =>
                 navigation.navigate('Feature', {
                   feature: 'order-tax-documents',
@@ -161,11 +119,48 @@ export default function OrderDetailScreen({ navigation, route }) {
                 })
               }
             >
-              <Text>Issued invoices</Text>
-            </TouchableOpacity>
+              Issued invoices
+            </Button>
+            {detail.canResume && (
+              <Button
+                variant="plain"
+                disabled={detail.busy}
+                onPress={cancel}
+                style={{ minHeight: 44, justifyContent: 'center' }}
+              >
+                Cancel unpaid order
+              </Button>
+            )}
           </>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+        )
+      }
+      footer={
+        detail.canResume && (
+          <Button disabled={detail.busy} onPress={resume}>
+            Complete payment
+          </Button>
+        )
+      }
+    >
+      <Notice error onRetry={detail.retry}>
+        {detail.error}
+      </Notice>
+      {detail.loading && <LoadingState label="Loading order…" />}
+      {order && (
+        <Group style={{ padding: 20, gap: 12 }}>
+          <Text style={typography.headlineMd}>{order.orderNumber}</Text>
+          <Text style={{ color: colors.outline }}>
+            {formatValue(order.createdAt, 'date')}
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <StatusPill value={order.status} />
+            <StatusPill value={order.paymentStatus} />
+          </View>
+          <Text style={typography.headlineLgMobile}>
+            {formatValue(order.totalAmount, 'money')}
+          </Text>
+        </Group>
+      )}
+    </Screen>
   );
 }

@@ -1,53 +1,86 @@
-import React, { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import api from '../../services/api';
-import { useCart } from '../../context/CartProvider';
-import { useAuth } from '../../context/AuthProvider';
+import React, { useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import api from "../../services/api";
+import { useCart } from "../../context/CartProvider";
+import { useAuth } from "../../context/AuthProvider";
 import {
   createProductDetailHook,
   selectedProduct,
   variantLabel,
-} from '../../../../shared/product-detail';
-import { formatValue } from '../../../../shared/feature-contract';
+} from "../../../../shared/product-detail";
+import { formatValue } from "../../../../shared/feature-contract";
+import Icon from "../../components/Icon";
 const useProductDetail = createProductDetailHook(React, api);
 export default function ProductDetail() {
   const { id } = useParams();
   const { user } = useAuth();
   const { addToCart } = useCart();
-  const { product, reviews, questions, gallery, recommendations, error, loading, reload } =
-    useProductDetail(id, user?.id);
-  const [variantId, setVariantId] = useState('');
+  const {
+    product,
+    reviews,
+    questions,
+    gallery,
+    recommendations,
+    error,
+    loading,
+    reload,
+  } = useProductDetail(id, user?.id);
+  const [variantId, setVariantId] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
-  const [question, setQuestion] = useState('');
-  const [comment, setComment] = useState('');
+  const [message, setMessage] = useState("");
+  const [question, setQuestion] = useState("");
+  const [comment, setComment] = useState("");
   const [rating, setRating] = useState(5);
-  const variant = product?.variants?.find((item) => String(item.id) === variantId);
+  const [imageIndex, setImageIndex] = useState(0);
+  const variant = product?.variants?.find(
+    (item) => String(item.id) === variantId,
+  );
   const stock = variant
     ? variant.stockQuantity
     : product?.variants?.length
       ? 0
       : product?.stockQuantity;
+  const images = [
+    ...(variant?.imageUrl
+      ? [{ imageUrl: variant.imageUrl, caption: variantLabel(variant) }]
+      : []),
+    ...(gallery.length
+      ? gallery
+      : product?.imageUrl
+        ? [{ imageUrl: product.imageUrl, caption: product.name }]
+        : []),
+  ].filter(
+    (image, index, all) =>
+      image.imageUrl &&
+      all.findIndex((item) => item.imageUrl === image.imageUrl) === index,
+  );
+  const activeImage = images[imageIndex] || images[0];
   async function mutate(action) {
     setBusy(true);
-    setMessage('');
+    setMessage("");
     try {
       const result = await action();
       if (result !== false) {
-        setMessage('Saved.');
+        setMessage("Saved.");
         reload();
       }
     } catch (failure) {
       setMessage(
-        failure.response?.data?.error || failure.message || 'Unable to save. Please retry.',
+        failure.response?.data?.error ||
+          failure.message ||
+          "Unable to save. Please retry.",
       );
     } finally {
       setBusy(false);
     }
   }
   return (
-    <main className="pt-28 pb-20 px-6 max-w-6xl mx-auto space-y-8">
+    <main className="product-detail pt-28 pb-20 px-6 max-w-6xl mx-auto space-y-8">
+      <Link className="breadcrumb" to="/products">
+        The collection <Icon name="chevron" size={12} />{" "}
+        {product?.name || "Product details"}
+      </Link>
       {loading && <p role="status">Loading product...</p>}
       {error && (
         <p role="alert">
@@ -57,37 +90,55 @@ export default function ProductDetail() {
       {message && <p role="status">{message}</p>}
       {product && (
         <>
-          <div className="grid md:grid-cols-2 gap-8">
-            <div className="space-y-4">
-              {variant?.imageUrl && (
+          <div className="product-overview grid md:grid-cols-2 gap-8">
+            <div className="product-gallery space-y-4">
+              {activeImage && (
                 <img
-                  className="w-full max-h-96 object-contain"
-                  src={variant.imageUrl}
-                  alt={variantLabel(variant)}
+                  className="product-main-image"
+                  src={activeImage.imageUrl}
+                  alt={activeImage.caption || product.name}
                 />
-              )}{' '}
-              {gallery.map((image, index) => (
-                <img
-                  key={image.id ?? index}
-                  className="w-full max-h-96 object-contain"
-                  src={image.imageUrl}
-                  alt={image.caption || product.name}
-                />
-              ))}
-              {!gallery.length && !variant?.imageUrl && <p>No product images provided.</p>}
+              )}
+              {images.length > 1 && (
+                <div
+                  className="product-thumbnails"
+                  aria-label="Product photographs"
+                >
+                  {images.map((image, index) => (
+                    <button
+                      className="product-thumbnail"
+                      key={image.imageUrl}
+                      aria-label={`View photograph ${index + 1} of ${images.length}`}
+                      aria-pressed={index === imageIndex}
+                      onClick={() => setImageIndex(index)}
+                    >
+                      <img src={image.imageUrl} alt="" loading="lazy" />
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!images.length && (
+                <div className="empty-state">
+                  <Icon name="package" size={44} />
+                  <p>Product photographs are not available yet.</p>
+                </div>
+              )}
             </div>
-            <div className="space-y-5">
-              <h1 className="font-display-lg text-4xl text-forest-green">{product.name}</h1>
+            <div className="product-info space-y-5">
+              <h1 className="font-display-lg text-4xl text-forest-green">
+                {product.name}
+              </h1>
               <p>{product.category}</p>
               <p>Sold by {product.sellerName}</p>
-              <p>
+              <p className="product-price">
                 {formatValue(
                   Number(product.price) + Number(variant?.additionalPrice || 0),
-                  'money',
+                  "money",
                 )}
               </p>
               <p>
-                Rating: {product.averageRating ?? 0} / 5 ({product.reviewCount ?? 0} reviews)
+                Rating: {product.averageRating ?? 0} / 5 (
+                {product.reviewCount ?? 0} reviews)
               </p>
               <p className="whitespace-pre-wrap">{product.description}</p>
               {!!product.variants?.length && (
@@ -98,13 +149,14 @@ export default function ProductDetail() {
                     value={variantId}
                     onChange={(event) => {
                       setVariantId(event.target.value);
+                      setImageIndex(0);
                       setQuantity(1);
                     }}
                   >
                     <option value="">Choose an option</option>
                     {product.variants.map((item) => (
                       <option key={item.id} value={item.id}>
-                        {variantLabel(item)} ? {item.stockQuantity} in stock
+                        {variantLabel(item)} · {item.stockQuantity} in stock
                       </option>
                     ))}
                   </select>
@@ -124,15 +176,21 @@ export default function ProductDetail() {
                 />
               </label>
               <button
-                className="bg-forest-green text-white p-3"
+                className="button button-primary w-full"
                 disabled={
                   busy ||
-                  !product.isAvailable ||
+                  product.isAvailable === false ||
+                  product.acceptingOrders === false ||
+                  (!!product.variants?.length && !variant) ||
                   stock < quantity ||
                   quantity < 1 ||
                   !Number.isInteger(quantity)
                 }
-                onClick={() => mutate(() => addToCart(selectedProduct(product, variant), quantity))}
+                onClick={() =>
+                  mutate(() =>
+                    addToCart(selectedProduct(product, variant), quantity),
+                  )
+                }
               >
                 Add to cart
               </button>
@@ -141,26 +199,40 @@ export default function ProductDetail() {
                   <button
                     disabled={busy}
                     onClick={() =>
-                      mutate(() => api.post(`/wishlist/user/${user.id}/product/${product.id}`))
+                      mutate(() =>
+                        api.post(
+                          `/wishlist/user/${user.id}/product/${product.id}`,
+                        ),
+                      )
                     }
                   >
                     Save to wishlist
                   </button>
                   <button
                     disabled={busy}
-                    onClick={() => mutate(() => api.post(`/account/lists/compare/${product.id}`))}
+                    onClick={() =>
+                      mutate(() =>
+                        api.post(`/account/lists/compare/${product.id}`),
+                      )
+                    }
                   >
                     Add to comparison
                   </button>
                   <button
                     disabled={busy}
-                    onClick={() => mutate(() => api.post(`/account/lists/saved/${product.id}`))}
+                    onClick={() =>
+                      mutate(() =>
+                        api.post(`/account/lists/saved/${product.id}`),
+                      )
+                    }
                   >
                     Save for later
                   </button>
                 </div>
               ) : (
-                <Link to="/login">Sign in to save products, ask questions, or review</Link>
+                <Link to="/login">
+                  Sign in to save products, ask questions, or review
+                </Link>
               )}
             </div>
           </div>
@@ -170,7 +242,7 @@ export default function ProductDetail() {
             {questions.map((item) => (
               <article className="border p-4" key={item.id}>
                 <p>{item.content}</p>
-                <p>{item.answer || 'Awaiting a seller response.'}</p>
+                <p>{item.answer || "Awaiting a seller response."}</p>
               </article>
             ))}
             {user && (
@@ -178,10 +250,13 @@ export default function ProductDetail() {
                 onSubmit={(event) => {
                   event.preventDefault();
                   mutate(async () => {
-                    await api.post(`/questions/product/${product.id}/user/${user.id}`, {
-                      content: question,
-                    });
-                    setQuestion('');
+                    await api.post(
+                      `/questions/product/${product.id}/user/${user.id}`,
+                      {
+                        content: question,
+                      },
+                    );
+                    setQuestion("");
                   });
                 }}
               >
@@ -214,12 +289,12 @@ export default function ProductDetail() {
                 onSubmit={(event) => {
                   event.preventDefault();
                   mutate(async () => {
-                    await api.post('/reviews', {
+                    await api.post("/reviews", {
                       productId: product.id,
                       rating,
                       comment,
                     });
-                    setComment('');
+                    setComment("");
                   });
                 }}
               >
@@ -253,8 +328,12 @@ export default function ProductDetail() {
             <h2 className="text-2xl">Related products</h2>
             {!recommendations.length && <p>No related products available.</p>}
             {recommendations.map((item) => (
-              <Link className="block underline" to={`/product/${item.id}`} key={item.id}>
-                {item.name} ? {formatValue(item.price, 'money')}
+              <Link
+                className="block underline"
+                to={`/product/${item.id}`}
+                key={item.id}
+              >
+                {item.name} · {formatValue(item.price, "money")}
               </Link>
             ))}
           </section>

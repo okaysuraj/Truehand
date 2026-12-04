@@ -1,245 +1,108 @@
-import api from '../../services/api';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  ImageBackground,
-  KeyboardAvoidingView,
-  Platform,
-  Dimensions,
-  Alert,
-  Image,
-} from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { useNavigation } from '@react-navigation/native';
+import React, { useRef, useState } from 'react';
+import { View, Keyboard, TouchableWithoutFeedback } from 'react-native';
+import { Screen, Text, Field, Button, Notice } from '../../components/ui';
 import { useAuthStore } from '../../store/useAuthStore';
-import { colors, typography, spacing } from '../../theme/theme';
+import { colors, typography } from '../../theme/theme';
 
-const { width } = Dimensions.get('window');
-
-export default function LoginScreen() {
-  const navigation = useNavigation();
+export default function LoginScreen({ navigation }) {
   const login = useAuthStore((state) => state.login);
-  const [identifier, setIdentifier] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const passwordRef = useRef(null);
+
+  const submit = async () => {
+    Keyboard.dismiss();
+    if (busy || !email.trim() || !password) return;
+    setBusy(true);
+    setError('');
+    try {
+      await login(email.trim(), password);
+      navigation.navigate('MainTabs', { screen: 'Profile' });
+    } catch (failure) {
+      setError(failure.message || 'Please check your email and password.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.background}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.container}
-        >
-          <View style={styles.card}>
-            <View style={styles.header}>
-              <Image
-                source={require('../../../assets/logo.png')}
-                style={{ width: 150, height: 40, marginBottom: spacing.stackSm }}
-                resizeMode="contain"
-              />
-              <Text style={styles.title}>Welcome Back</Text>
-              <Text style={styles.subtitle}>
-                Sign in to continue exploring curated craftsmanship.
-              </Text>
-            </View>
-
-            <View style={styles.form}>
-              <View style={styles.inputGroup}>
-                <Text style={styles.label}>Email or Phone</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Enter your email address"
-                  placeholderTextColor={colors.outline}
-                  value={identifier}
-                  onChangeText={setIdentifier}
-                  autoCapitalize="none"
-                />
-              </View>
-
-              <View style={styles.inputGroup}>
-                <Text style={styles.label}>Password</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Enter your password"
-                  placeholderTextColor={colors.outline}
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry
-                  autoCapitalize="none"
-                />
-              </View>
-
-              <TouchableOpacity
-                style={styles.primaryButton}
-                onPress={async () => {
-                  try {
-                    await login(identifier, password);
-                  } catch (err) {
-                    Alert.alert('Login Failed', err.message || 'Please check your credentials.');
-                  }
-                }}
-              >
-                <Text style={styles.primaryButtonText}>Continue</Text>
-                <Ionicons name="arrow-forward" size={18} color={colors['on-primary']} />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.footer}>
-              <Text style={styles.footerText}>Don't have an account? </Text>
-              <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-                <Text style={styles.footerLink}>Sign up</Text>
-              </TouchableOpacity>
-            </View>
+    <Screen
+      navigation={navigation}
+      title="Welcome back."
+      subtitle="A world of handmade, just for you."
+      keyboard
+      contentStyle={{ gap: 20 }}
+    >
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+        <View style={{ gap: 20 }}>
+          <View style={{ paddingVertical: 12, gap: 10 }}>
+            <Text style={[typography.displayLg, { color: colors.primary }]}>
+              A little closer{'\n'}to the craft.
+            </Text>
+            <Text style={{ color: colors.outline, fontSize: 16, lineHeight: 22 }}>
+              Sign in to save the pieces you love and follow their journey home.
+            </Text>
           </View>
-        </KeyboardAvoidingView>
-      </View>
-    </SafeAreaView>
+          <Notice error>{error}</Notice>
+          <Field
+            label="Email address"
+            placeholder="you@example.com"
+            value={email}
+            onChangeText={(val) => {
+              setEmail(val);
+              if (error) setError('');
+            }}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+            textContentType="emailAddress"
+            returnKeyType="next"
+            onSubmitEditing={() => passwordRef.current?.focus()}
+          />
+          <Field
+            ref={passwordRef}
+            label="Password"
+            placeholder="Your password"
+            value={password}
+            onChangeText={(val) => {
+              setPassword(val);
+              if (error) setError('');
+            }}
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete="current-password"
+            textContentType="password"
+            returnKeyType="go"
+            onSubmitEditing={submit}
+          />
+          <View style={{ alignItems: 'flex-end' }}>
+            <Button
+              variant="plain"
+              onPress={() => navigation.navigate('ForgotPassword')}
+              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}
+            >
+              Forgot password?
+            </Button>
+          </View>
+          <View style={{ gap: 12, marginTop: 4 }}>
+            <Button
+              busy={busy}
+              disabled={!email.trim() || !password}
+              onPress={submit}
+            >
+              Sign in
+            </Button>
+            <Button
+              variant="secondary"
+              onPress={() => navigation.navigate('Register')}
+            >
+              Create an account
+            </Button>
+          </View>
+        </View>
+      </TouchableWithoutFeedback>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors['surface-linen'],
-  },
-  background: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  backgroundImage: {
-    opacity: 0.1,
-    // Note: react-native doesn't support mix-blend-mode multiply directly on ImageBackground out of the box
-  },
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    width: '100%',
-    padding: spacing.marginMobile,
-  },
-  card: {
-    backgroundColor: colors['surface-container-lowest'],
-    width: '100%',
-    maxWidth: 440,
-    borderRadius: 8,
-    padding: spacing.stackLg,
-    borderWidth: 1,
-    borderColor: 'rgba(193, 200, 195, 0.5)',
-    shadowColor: colors['forest-green'],
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
-  },
-  header: {
-    alignItems: 'center',
-    marginBottom: spacing.stackLg,
-  },
-  brandTitle: {
-    ...typography.headlineMd,
-    color: colors['forest-green'],
-    marginBottom: spacing.stackSm,
-  },
-  title: {
-    ...typography.displayLg,
-    fontSize: 40,
-    lineHeight: 44,
-    color: colors.charcoal,
-    marginBottom: spacing.stackSm,
-    textAlign: 'center',
-  },
-  subtitle: {
-    ...typography.bodyMd,
-    color: colors['on-surface-variant'],
-    textAlign: 'center',
-  },
-  form: {
-    marginBottom: spacing.stackLg,
-  },
-  inputGroup: {
-    marginBottom: spacing.stackMd,
-  },
-  label: {
-    ...typography.labelSm,
-    color: colors['on-surface-variant'],
-    marginBottom: 4,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors['clay-outline'],
-    borderRadius: 4,
-    padding: 12,
-    ...typography.bodyMd,
-    color: colors.charcoal,
-  },
-  primaryButton: {
-    backgroundColor: colors['forest-green'],
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: 4,
-    marginTop: spacing.stackMd,
-  },
-  primaryButtonText: {
-    ...typography.labelMd,
-    color: colors['on-primary'],
-  },
-  dividerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: spacing.stackMd,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: colors['surface-variant'],
-  },
-  dividerText: {
-    ...typography.labelSm,
-    color: colors['on-surface-variant'],
-    paddingHorizontal: 8,
-    letterSpacing: 1,
-  },
-  socialRow: {
-    flexDirection: 'row',
-    gap: spacing.stackMd,
-    marginBottom: spacing.stackLg,
-  },
-  socialButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: colors['clay-outline'],
-    borderRadius: 4,
-  },
-  socialButtonText: {
-    ...typography.labelMd,
-    color: colors.charcoal,
-  },
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  footerText: {
-    ...typography.bodyMd,
-    color: colors['on-surface-variant'],
-  },
-  footerLink: {
-    ...typography.bodyMd,
-    color: colors['forest-green'],
-    fontWeight: 'bold',
-    textDecorationLine: 'underline',
-  },
-});

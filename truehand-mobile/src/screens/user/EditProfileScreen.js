@@ -1,106 +1,268 @@
-import React, { useEffect, useState } from 'react';
-import { Text, ScrollView, TextInput, TouchableOpacity } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useAuthStore } from '../../store/useAuthStore';
+import React, { useState } from 'react';
+import { View, StyleSheet, Alert } from 'react-native';
+import {
+  Screen,
+  Text,
+  Field,
+  Button,
+  Group,
+  Notice,
+  EmptyState,
+  useAccessibility,
+} from '../../components/ui';
+import { LoadingState } from '../../components/ui/Feedback';
+import Icon from '../../components/ui/Icon';
+import useAccountRecords from '../../hooks/useAccountRecords';
 import api from '../../services/api';
-import { colors } from '../../theme/theme';
+import { colors, typography, radii } from '../../theme/theme';
+
 export default function EditProfileScreen({ navigation }) {
-  const userId = useAuthStore((s) => s.user?.id);
-  const [form, setForm] = useState(null);
-  const [error, setError] = useState('');
+  const { user, data, error, reload } = useAccountRecords(['/users/me']);
+  const [changes, setChanges] = useState({});
   const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    let active = true;
-    api
-      .get('/users/me')
-      .then(({ data }) => {
-        if (active) setForm(data);
-      })
-      .catch((err) => {
-        if (active) setError(err.response?.data?.error || 'Unable to load profile.');
-      });
-    return () => {
-      active = false;
-    };
-  }, [userId]);
-  const save = async () => {
+  const [writeError, setWriteError] = useState('');
+  const [savedNotice, setSavedNotice] = useState('');
+  const { highContrast } = useAccessibility();
+
+  const original = data?.[0] || {};
+  const form = data ? { ...original, ...changes } : null;
+
+  const hasChanges = Object.keys(changes).some(
+    (key) => changes[key] !== original[key],
+  );
+
+  const valid = !!form?.firstName?.trim();
+
+  async function save() {
+    if (saving || !valid || !hasChanges) return;
     setSaving(true);
-    setError('');
+    setWriteError('');
+    setSavedNotice('');
     try {
-      await api.put('/users/' + userId, {
-        firstName: form.firstName,
-        lastName: form.lastName,
-        phone: form.phone,
-        bio: form.bio,
+      await api.put('/users/' + user.id, {
+        firstName: form.firstName?.trim(),
+        lastName: form.lastName?.trim() || '',
+        phone: form.phone?.trim() || '',
+        bio: form.bio?.trim() || '',
       });
-      navigation.goBack();
-    } catch (err) {
-      setError(err.response?.data?.error || 'Unable to save profile.');
+      setSavedNotice('Your profile details were updated.');
+      setTimeout(() => {
+        navigation.goBack();
+      }, 600);
+    } catch (failure) {
+      setWriteError(
+        failure.response?.data?.error ||
+          failure.response?.data?.message ||
+          'Unable to save your profile. Please check your connection and try again.',
+      );
     } finally {
       setSaving(false);
     }
-  };
+  }
+
+  const bioLength = form?.bio?.length || 0;
+
   return (
-    <SafeAreaView
-      style={{
-        flex: 1,
-        backgroundColor: colors['surface-linen'],
-      }}
+    <Screen
+      navigation={navigation}
+      title="Personal details"
+      subtitle="How you appear to makers, couriers, and the community."
+      footer={
+        form && (
+          <Button
+            busy={saving}
+            disabled={!valid || !hasChanges || saving}
+            onPress={save}
+          >
+            Save changes
+          </Button>
+        )
+      }
     >
-      <ScrollView
-        contentContainerStyle={{
-          padding: 24,
-          gap: 20,
-        }}
-      >
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text>Back</Text>
-        </TouchableOpacity>
-        <Text
-          style={{
-            fontFamily: 'EBGaramond_500Medium',
-            fontSize: 32,
-            color: colors['forest-green'],
-          }}
-        >
-          Edit profile
-        </Text>
-        {!!error && <Text accessibilityRole="alert">{error}</Text>}
-        {form && (
-          <>
-            <Text>Email: {form.email}</Text>
-            {[
-              ['firstName', 'First name'],
-              ['lastName', 'Last name'],
-              ['phone', 'Phone number'],
-              ['bio', 'Biography'],
-            ].map(([key, label]) => (
-              <React.Fragment key={key}>
-                <Text>{label}</Text>
-                <TextInput
-                  accessibilityLabel={label}
-                  style={{
-                    borderWidth: 1,
-                    padding: 12,
-                  }}
-                  value={form[key] || ''}
-                  maxLength={key === 'bio' ? 2000 : key === 'phone' ? 30 : 100}
-                  editable={!saving}
-                  onChangeText={(value) =>
-                    setForm({
-                      ...form,
-                      [key]: value,
-                    })
-                  }
-                />
-              </React.Fragment>
-            ))}
-            <TouchableOpacity disabled={saving || !form.firstName?.trim()} onPress={save}>
-              <Text>{saving ? 'Saving...' : 'Save profile'}</Text>
-            </TouchableOpacity>
-          </>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+      <Notice error onRetry={reload}>
+        {error || writeError}
+      </Notice>
+      <Notice>{savedNotice}</Notice>
+
+      {!user ? (
+        <EmptyState
+          icon="person-outline"
+          title="Sign in to edit profile"
+          action="Sign in"
+          onAction={() => navigation.navigate('Login')}
+        />
+      ) : !data && !error ? (
+        <LoadingState label="Loading your details…" />
+      ) : null}
+
+      {form && (
+        <View style={styles.container}>
+          {/* Avatar Preview */}
+          <View style={styles.avatarContainer}>
+            <View
+              style={[
+                styles.avatarCircle,
+                highContrast && styles.contrastBorder,
+              ]}
+            >
+              <Text style={styles.avatarText}>
+                {(
+                  form.firstName?.[0] ||
+                  form.email?.[0] ||
+                  'T'
+                ).toUpperCase()}
+              </Text>
+            </View>
+            <View style={{ alignItems: 'center', gap: 2 }}>
+              <Text style={typography.headlineMd}>
+                {[form.firstName, form.lastName].filter(Boolean).join(' ') ||
+                  'Your Name'}
+              </Text>
+              <Text style={styles.roleBadge}>
+                {user?.role === 'SELLER'
+                  ? 'Artisan Maker'
+                  : user?.role === 'DELIVERY'
+                    ? 'Delivery Partner'
+                    : 'TrueHand Patron'}
+              </Text>
+            </View>
+          </View>
+
+          {/* Account Email (Non-editable here) */}
+          <Group style={styles.emailCard}>
+            <Icon name="mail-outline" size={20} color={colors.primary} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.emailLabel}>Registered email</Text>
+              <Text style={styles.emailValue}>{form.email}</Text>
+            </View>
+            <Icon name="lock-closed-outline" size={16} color={colors.outline} />
+          </Group>
+
+          {/* Name Fields */}
+          <View style={styles.nameRow}>
+            <View style={{ flex: 1 }}>
+              <Field
+                label="First name"
+                placeholder="Given name"
+                autoComplete="given-name"
+                textContentType="givenName"
+                value={form.firstName || ''}
+                maxLength={50}
+                editable={!saving}
+                onChangeText={(value) =>
+                  setChanges((current) => ({ ...current, firstName: value }))
+                }
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Field
+                label="Last name"
+                placeholder="Family name"
+                autoComplete="family-name"
+                textContentType="familyName"
+                value={form.lastName || ''}
+                maxLength={50}
+                editable={!saving}
+                onChangeText={(value) =>
+                  setChanges((current) => ({ ...current, lastName: value }))
+                }
+              />
+            </View>
+          </View>
+
+          {/* Phone Field */}
+          <Field
+            label="Phone number"
+            hint="Used for courier delivery updates and OTP verification"
+            placeholder="+91 98765 43210"
+            keyboardType="phone-pad"
+            autoComplete="tel"
+            textContentType="telephoneNumber"
+            value={form.phone || ''}
+            maxLength={16}
+            editable={!saving}
+            onChangeText={(value) =>
+              setChanges((current) => ({ ...current, phone: value }))
+            }
+          />
+
+          {/* Biography */}
+          <View style={{ gap: 4 }}>
+            <Field
+              label="Biography"
+              hint={`${bioLength}/500 characters. Tell makers and patrons a little about yourself.`}
+              placeholder="Tell us what handcrafted pieces you love or craft…"
+              multiline
+              numberOfLines={4}
+              maxLength={500}
+              value={form.bio || ''}
+              editable={!saving}
+              onChangeText={(value) =>
+                setChanges((current) => ({ ...current, bio: value }))
+              }
+            />
+          </View>
+        </View>
+      )}
+    </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    gap: 20,
+  },
+  avatarContainer: {
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+  },
+  avatarCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: '#E6EFE8',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#fff',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  contrastBorder: {
+    borderWidth: 2,
+    borderColor: colors.charcoal,
+  },
+  avatarText: {
+    ...typography.displayMd,
+    color: colors.primary,
+    fontWeight: '700',
+  },
+  roleBadge: {
+    ...typography.caption,
+    color: colors.outline,
+    letterSpacing: 0.5,
+  },
+  emailCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 16,
+  },
+  emailLabel: {
+    ...typography.caption,
+    color: colors.outline,
+  },
+  emailValue: {
+    ...typography.bodyMd,
+    color: colors.charcoal,
+    fontWeight: '500',
+  },
+  nameRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+});

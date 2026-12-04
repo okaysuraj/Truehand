@@ -1,191 +1,194 @@
+import { lazy } from "react";
 // Sign-in, profile, saved records, payments, and customer support.
 // Aliases retain their original parameters and access rules.
-import Login from '../pages/auth/Login';
-import Register from '../pages/auth/Register';
-import ForgotPassword from '../pages/auth/ForgotPassword';
-import ResetPassword from '../pages/auth/ResetPassword';
-import VerifyEmail from '../pages/auth/VerifyEmail';
-import Profile from '../pages/user/Profile';
-import AddAddress from '../pages/user/AddAddress';
-import PaymentMethods from '../pages/user/PaymentMethods';
-import PaymentMethod from '../pages/user/PaymentMethod';
-import AddressSelection from '../pages/user/AddressSelection';
-import DigitalWallet from '../pages/user/DigitalWallet';
-import BankAccounts from '../pages/user/BankAccounts';
-import AccountSettings from '../components/AccountSettings';
-import EditProfile from '../pages/user/EditProfile';
-import MySupportRequests from '../pages/user/MySupportRequests';
-import SupportRequestDetail from '../pages/user/SupportRequestDetail';
+const Login = lazy(() => import("../pages/auth/Login"));
+const Register = lazy(() => import("../pages/auth/Register"));
+const ForgotPassword = lazy(() => import("../pages/auth/ForgotPassword"));
+const ResetPassword = lazy(() => import("../pages/auth/ResetPassword"));
+const VerifyEmail = lazy(() => import("../pages/auth/VerifyEmail"));
+const Profile = lazy(() => import("../pages/user/Profile"));
+const AddAddress = lazy(() => import("../pages/user/AddAddress"));
+const PaymentMethods = lazy(() => import("../pages/user/PaymentMethods"));
+const PaymentMethod = lazy(() => import("../pages/user/PaymentMethod"));
+const AddressSelection = lazy(() => import("../pages/user/AddressSelection"));
+const DigitalWallet = lazy(() => import("../pages/user/DigitalWallet"));
+const BankAccounts = lazy(() => import("../pages/user/BankAccounts"));
+const AccountSettings = lazy(() => import("../components/AccountSettings"));
+const EditProfile = lazy(() => import("../pages/user/EditProfile"));
+const MySupportRequests = lazy(() => import("../pages/user/MySupportRequests"));
+const SupportRequestDetail = lazy(
+  () => import("../pages/user/SupportRequestDetail"),
+);
 export default [
   {
-    paths: ['/login'],
+    paths: ["/login"],
     component: Login,
-    access: 'signedOut',
+    access: "signedOut",
   },
   {
-    paths: ['/register'],
+    paths: ["/register"],
     component: Register,
-    access: 'signedOut',
+    access: "signedOut",
   },
   {
-    paths: ['/forgot-password'],
+    paths: ["/forgot-password"],
     component: ForgotPassword,
-    access: 'signedOut',
+    access: "signedOut",
   },
   {
-    paths: ['/reset-password'],
+    paths: ["/reset-password"],
     component: ResetPassword,
-    access: 'signedOut',
+    access: "signedOut",
   },
   {
-    paths: ['/verify-email', '/verify-otp'],
+    paths: ["/verify-email", "/verify-otp"],
     component: VerifyEmail,
   },
   {
-    paths: ['/delivery/verify-otp'],
+    paths: ["/delivery/verify-otp"],
     component: Login,
   },
   {
-    paths: ['/profile'],
+    paths: ["/profile"],
     component: Profile,
-    access: 'signedIn',
+    access: "signedIn",
   },
   {
-    paths: ['/addresses'],
-    feature: 'addresses',
-    access: 'signedIn',
+    paths: ["/addresses"],
+    feature: "addresses",
+    access: "signedIn",
   },
   {
-    paths: ['/add-address', '/add-new-address'],
+    paths: ["/add-address", "/add-new-address"],
     component: AddAddress,
-    access: 'signedIn',
+    access: "signedIn",
   },
   {
-    paths: ['/payment-methods'],
+    paths: ["/payment-methods"],
     component: PaymentMethods,
   },
   {
-    paths: ['/payment-method'],
+    paths: ["/payment-method"],
     component: PaymentMethod,
   },
   {
-    paths: ['/address-selection'],
+    paths: ["/address-selection"],
     component: AddressSelection,
   },
   {
-    paths: ['/wallet', '/digital-wallet', '/the-vault'],
+    paths: ["/wallet", "/digital-wallet", "/the-vault"],
     component: DigitalWallet,
   },
   {
-    paths: ['/bank-accounts'],
+    paths: ["/bank-accounts"],
     component: BankAccounts,
   },
   {
-    paths: ['/bank-details'],
-    feature: 'bank-accounts',
+    paths: ["/bank-details"],
+    feature: "bank-accounts",
   },
   {
-    paths: ['/settings/language'],
+    paths: ["/settings/language"],
     component: AccountSettings,
     props: {
-      section: 'region',
+      section: "region",
     },
   },
   {
-    paths: ['/edit-profile'],
+    paths: ["/edit-profile"],
     component: EditProfile,
   },
   {
-    paths: ['/notifications/settings'],
+    paths: ["/notifications/settings"],
     component: AccountSettings,
     props: {
-      section: 'notifications',
+      section: "notifications",
     },
   },
   {
-    paths: ['/notifications'],
-    feature: 'notifications',
+    paths: ["/notifications"],
+    feature: "notifications",
   },
   {
-    paths: ['/notifications/:id', '/notification-detail'],
-    feature: 'notification-detail',
+    paths: ["/notifications/:id", "/notification-detail"],
+    feature: "notification-detail",
   },
   {
-    paths: ['/security-settings'],
+    paths: ["/security-settings"],
     component: AccountSettings,
     props: {
-      section: 'security',
+      section: "security",
     },
   },
   {
-    paths: ['/settings'],
+    paths: ["/settings"],
     component: AccountSettings,
     props: {
-      section: '',
+      section: "",
     },
   },
   {
-    paths: ['/support/requests', '/support-requests'],
+    paths: ["/support/requests", "/support-requests"],
     component: MySupportRequests,
   },
   {
-    paths: ['/report-issue', '/report-an-issue'],
-    feature: 'support',
+    paths: ["/report-issue", "/report-an-issue"],
+    feature: "support",
   },
   {
-    paths: ['/support-request/:ticketId', '/support-detail'],
+    paths: ["/support-request/:ticketId", "/support-detail"],
     component: SupportRequestDetail,
   },
   {
-    paths: ['/seller/daily-weekly-earnings'],
-    feature: 'wallet-transactions',
-    access: 'signedIn',
-    roles: ['SELLER', 'ADMIN'],
+    paths: ["/seller/daily-weekly-earnings"],
+    feature: "wallet-transactions",
+    access: "signedIn",
+    roles: ["SELLER", "ADMIN"],
   },
   {
-    paths: ['/wishlist'],
-    feature: 'wishlist',
-    access: 'signedIn',
+    paths: ["/wishlist"],
+    feature: "wishlist",
+    access: "signedIn",
   },
   {
-    paths: ['/recently-viewed'],
-    feature: 'recent',
+    paths: ["/recently-viewed"],
+    feature: "recent",
   },
   {
-    paths: ['/price-drops'],
-    feature: 'alerts',
+    paths: ["/price-drops"],
+    feature: "alerts",
   },
   {
-    paths: ['/compare', '/compare-products'],
-    feature: 'compare',
+    paths: ["/compare", "/compare-products"],
+    feature: "compare",
   },
   {
-    paths: ['/wishlist/:collectionId', '/wishlist-collections/:collectionId'],
-    feature: 'collection-products',
+    paths: ["/wishlist/:collectionId", "/wishlist-collections/:collectionId"],
+    feature: "collection-products",
   },
   {
-    paths: ['/wishlist-collections'],
-    feature: 'collections',
+    paths: ["/wishlist-collections"],
+    feature: "collections",
   },
   {
-    paths: ['/return-request/:orderId', '/refund-status/:orderId'],
-    feature: 'refunds',
-    access: 'signedIn',
+    paths: ["/return-request/:orderId", "/refund-status/:orderId"],
+    feature: "refunds",
+    access: "signedIn",
   },
   {
-    paths: ['/back-in-stock'],
-    feature: 'alerts',
+    paths: ["/back-in-stock"],
+    feature: "alerts",
   },
   {
-    paths: ['/save-for-later', '/saved-for-later'],
-    feature: 'saved',
+    paths: ["/save-for-later", "/saved-for-later"],
+    feature: "saved",
   },
   {
-    paths: ['/return-requests'],
-    feature: 'refunds',
+    paths: ["/return-requests"],
+    feature: "refunds",
   },
   {
-    paths: ['/transactionhistory', '/transaction-history'],
-    feature: 'wallet-transactions',
+    paths: ["/transactionhistory", "/transaction-history"],
+    feature: "wallet-transactions",
   },
 ];

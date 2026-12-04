@@ -1,29 +1,56 @@
-import React from 'react';
-import { BrowserRouter, useLocation } from 'react-router-dom';
-import { AuthProvider } from './context/AuthProvider';
-import { CartProvider } from './context/CartProvider';
-import Navbar from './components/Navbar';
-import Footer from './components/Footer';
-import AppRoutes from './routes/AppRoutes';
+import React, { useEffect } from "react";
+import { BrowserRouter, useLocation } from "react-router-dom";
+import { AuthProvider } from "./context/AuthProvider";
+import { CartProvider } from "./context/CartProvider";
+import Navbar from "./components/Navbar";
+import Footer from "./components/Footer";
+import AppRoutes from "./routes/AppRoutes";
 
 // Full-screen flows provide their own navigation and page layout.
 const fullScreenPaths = [
-  '/splash',
-  '/welcome',
-  '/delivery/navigation',
-  '/delivery/live-map',
-  '/delivery/agent-map',
-  '/admin/fleet-live',
+  "/splash",
+  "/welcome",
+  "/delivery/navigation",
+  "/delivery/live-map",
+  "/delivery/agent-map",
+  "/admin/fleet-live",
 ];
 
 function AppLayout() {
-  const { pathname } = useLocation();
-  const fullScreen = fullScreenPaths.some((routePath) => pathname.startsWith(routePath));
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    const updateTitle = () => {
+      const heading = document.querySelector("main h1");
+      document.title =
+        pathname !== "/" && heading
+          ? `${heading.textContent.trim()} | TrueHand`
+          : "TrueHand — Handmade with intention";
+    };
+    updateTitle();
+    const observer = new MutationObserver(updateTitle);
+    observer.observe(document.getElementById("main-content"), {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    return () => observer.disconnect();
+  }, [pathname, search]);
+  const fullScreen = fullScreenPaths.some((routePath) =>
+    pathname.startsWith(routePath),
+  );
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="app-shell flex flex-col min-h-screen">
+      <a href="#main-content" className="skip-link">
+        Skip to content
+      </a>
       {!fullScreen && <Navbar />}
-      <div className="flex-1">
-        <AppRoutes />
+      <div
+        id="main-content"
+        tabIndex={-1}
+        className={`app-content flex-1 ${fullScreen ? "fullscreen-content" : ""} ${["/login", "/delivery/login", "/delivery/verify-otp", "/register", "/forgot-password", "/reset-password", "/verify-email", "/verify-otp"].includes(pathname) ? "auth-page" : ""}`}
+      >
+        <AppRoutes key={pathname + search} />
       </div>
       {!fullScreen && <Footer />}
     </div>

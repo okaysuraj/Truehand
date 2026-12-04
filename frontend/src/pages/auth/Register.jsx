@@ -1,13 +1,16 @@
-import api from '../../services/api';
-import React, { useState } from 'react';
-import { useAuth } from '../../context/AuthProvider';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState } from "react";
+import { useAuth } from "../../context/AuthProvider";
+import { useNavigate, Link } from "react-router-dom";
 
 const Register = () => {
   const { register } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: '', password: '', role: 'CUSTOMER' });
-  const [fullName, setFullName] = useState('');
+  const [form, setForm] = useState({
+    email: "",
+    password: "",
+    role: "CUSTOMER",
+  });
+  const [fullName, setFullName] = useState("");
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -16,9 +19,9 @@ const Register = () => {
     e.preventDefault();
     setLoading(true);
 
-    const nameParts = fullName.trim().split(' ');
-    const fName = nameParts[0] || '';
-    const lName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+    const nameParts = fullName.trim().split(" ");
+    const fName = nameParts[0] || "";
+    const lName = nameParts.length > 1 ? nameParts.slice(1).join(" ") : "";
 
     try {
       await register({
@@ -27,13 +30,12 @@ const Register = () => {
         lastName: lName,
       });
       setError(null);
-      navigate('/login');
+      navigate("/verify-email");
     } catch (err) {
-      setError(err?.message || 'Error creating account');
+      setError(err?.message || "Error creating account");
     }
     setLoading(false);
   };
-  React.useEffect(() => {}, []);
 
   return (
     <main className="flex-grow flex items-center justify-center pt-20 px-margin-mobile md:px-margin-desktop min-h-screen relative">
@@ -52,18 +54,25 @@ const Register = () => {
               Create Your Account
             </h1>
             <p className="font-body-md text-on-surface-variant leading-relaxed">
-              Join a collective of artisans and connoisseurs who value the soul of crafted goods.
+              Join a collective of artisans and connoisseurs who value the soul
+              of crafted goods.
             </p>
           </div>
 
           {error && (
-            <div className="text-error-red text-center mt-4 px-12 text-sm font-medium w-full">
+            <div
+              role="alert"
+              className="text-error-red text-center mt-4 px-12 text-sm font-medium w-full"
+            >
               {String(error)}
             </div>
           )}
 
           {/* Form Section */}
-          <form onSubmit={submit} className="p-stack-lg md:p-12 space-y-stack-md">
+          <form
+            onSubmit={submit}
+            className="p-stack-lg md:p-12 space-y-stack-md"
+          >
             {/* Role Selection */}
             <div className="space-y-1">
               <label className="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider block">
@@ -77,15 +86,16 @@ const Register = () => {
                     name="user_role"
                     value="CUSTOMER"
                     className="sr-only"
-                    checked={form.role === 'CUSTOMER'}
+                    checked={form.role === "CUSTOMER"}
                     onChange={(e) => setForm({ ...form, role: e.target.value })}
                   />
                   <label
                     htmlFor="role-buyer"
                     className="flex items-center justify-center w-full py-2 px-4 rounded-md font-label-md text-label-md cursor-pointer transition-all duration-200 text-center"
                     style={{
-                      backgroundColor: form.role === 'CUSTOMER' ? '#163428' : 'transparent',
-                      color: form.role === 'CUSTOMER' ? '#ffffff' : '#1b1c1b',
+                      backgroundColor:
+                        form.role === "CUSTOMER" ? "#163428" : "transparent",
+                      color: form.role === "CUSTOMER" ? "#ffffff" : "#1b1c1b",
                     }}
                   >
                     I'm a Buyer
@@ -98,15 +108,16 @@ const Register = () => {
                     name="user_role"
                     value="SELLER"
                     className="sr-only"
-                    checked={form.role === 'SELLER'}
+                    checked={form.role === "SELLER"}
                     onChange={(e) => setForm({ ...form, role: e.target.value })}
                   />
                   <label
                     htmlFor="role-seller"
                     className="flex items-center justify-center w-full py-2 px-4 rounded-md font-label-md text-label-md cursor-pointer transition-all duration-200 text-center"
                     style={{
-                      backgroundColor: form.role === 'SELLER' ? '#163428' : 'transparent',
-                      color: form.role === 'SELLER' ? '#ffffff' : '#1b1c1b',
+                      backgroundColor:
+                        form.role === "SELLER" ? "#163428" : "transparent",
+                      color: form.role === "SELLER" ? "#ffffff" : "#1b1c1b",
                     }}
                   >
                     I'm a Seller
@@ -127,6 +138,7 @@ const Register = () => {
                 className="w-full bg-transparent border-0 border-b border-outline-variant py-3 px-0 font-body-md text-on-surface placeholder:text-outline focus:ring-0 transition-all outline-none"
                 id="full_name"
                 type="text"
+                autoComplete="name"
                 placeholder="E.g. Julian Vaus"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
@@ -146,6 +158,7 @@ const Register = () => {
                 className="w-full bg-transparent border-0 border-b border-outline-variant py-3 px-0 font-body-md text-on-surface placeholder:text-outline focus:ring-0 transition-all outline-none"
                 id="email"
                 type="email"
+                autoComplete="email"
                 placeholder="julian@example.com"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -164,7 +177,9 @@ const Register = () => {
               <input
                 className="w-full bg-transparent border-0 border-b border-outline-variant py-3 px-0 font-body-md text-on-surface placeholder:text-outline focus:ring-0 transition-all outline-none"
                 id="password"
-                type={showPassword ? 'text' : 'password'}
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                minLength={6}
                 placeholder="••••••••"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
@@ -173,10 +188,11 @@ const Register = () => {
               <button
                 className="absolute right-0 bottom-3 text-outline hover:text-forest-green transition-colors focus:outline-none"
                 type="button"
+                aria-label={showPassword ? "Hide password" : "Show password"}
                 onClick={() => setShowPassword(!showPassword)}
               >
                 <span className="material-symbols-outlined text-[20px]">
-                  {showPassword ? 'visibility' : 'visibility_off'}
+                  {showPassword ? "visibility" : "visibility_off"}
                 </span>
               </button>
             </div>
@@ -195,16 +211,16 @@ const Register = () => {
                 className="font-label-sm text-label-sm text-on-surface-variant leading-tight cursor-pointer"
                 htmlFor="terms"
               >
-                I agree to the{' '}
+                I agree to the{" "}
                 <Link
                   to="/features/terms"
                   className="text-forest-green font-semibold hover:underline underline-offset-2"
                 >
                   Terms &amp; Conditions
-                </Link>{' '}
-                and acknowledge the{' '}
+                </Link>{" "}
+                and acknowledge the{" "}
                 <Link
-                  to="/features/policies"
+                  to="/features/privacy"
                   className="text-forest-green font-semibold hover:underline underline-offset-2"
                 >
                   Privacy Policy
@@ -224,7 +240,7 @@ const Register = () => {
                   progress_activity
                 </span>
               ) : (
-                'Join the Collective'
+                "Join the Collective"
               )}
             </button>
           </form>

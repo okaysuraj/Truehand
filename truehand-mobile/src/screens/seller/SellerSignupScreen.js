@@ -1,273 +1,407 @@
 import React, { useState } from 'react';
+import { View, StyleSheet } from 'react-native';
 import {
-  View,
+  Screen,
   Text,
-  StyleSheet,
-  SafeAreaView,
-  TextInput,
+  Field,
+  Button,
+  Group,
+  Notice,
+  EmptyState,
   TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-  Alert,
-} from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+  useAccessibility,
+} from '../../components/ui';
+import { Reveal } from '../../components/ui/Feedback';
+import Icon from '../../components/ui/Icon';
 import { sellerService } from '../../services/sellerService';
-import { colors, typography, spacing } from '../../theme/theme';
 import { useAuthStore } from '../../store/useAuthStore';
+import { colors, typography, radii } from '../../theme/theme';
 
-const SellerSignupScreen = () => {
-  const navigation = useNavigation();
+export default function SellerSignupScreen({ navigation }) {
   const userId = useAuthStore((state) => state.user?.id);
+  const { highContrast } = useAccessibility();
+
   const [step, setStep] = useState(1);
   const [form, setForm] = useState({
     businessName: '',
     panNumber: '',
     gstNumber: '',
     bankAccountNumber: '',
+    confirmBankAccountNumber: '',
     ifscCode: '',
   });
-  const [loading, setLoading] = useState(false);
 
-  const handleChange = (name, value) => {
-    setForm({ ...form, [name]: value });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+
+  const update = (key, value) => {
+    setForm((current) => ({ ...current, [key]: value }));
+    setError('');
   };
 
-  const handleNext = async () => {
+  const validPan = /^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(form.panNumber.trim().toUpperCase());
+  const validIfsc = /^[A-Z]{4}0[A-Z0-9]{6}$/.test(form.ifscCode.trim().toUpperCase());
+  const validBankNum = /^\d{6,34}$/.test(form.bankAccountNumber.trim());
+  const bankMatch =
+    form.bankAccountNumber.trim() === form.confirmBankAccountNumber.trim();
+
+  const step1Valid = form.businessName.trim().length >= 2 && validPan;
+  const step2Valid = validBankNum && bankMatch && validIfsc;
+
+  const valid = step === 1 ? step1Valid : step2Valid;
+
+  async function next() {
+    if (busy) return;
     if (step === 1) {
-      if (!form.businessName || !form.panNumber) {
-        Alert.alert('Required Fields', 'Please fill out Business Name and PAN.');
+      if (!form.businessName.trim()) {
+        setError('Please enter your studio or business name.');
+        return;
+      }
+      if (!validPan) {
+        setError('Please enter a valid 10-character PAN (e.g. ABCDE1234F).');
         return;
       }
       setStep(2);
-    } else {
-      if (!form.bankAccountNumber || !form.ifscCode) {
-        Alert.alert('Required Fields', 'Please provide your bank details.');
-        return;
-      }
-
-      setLoading(true);
-      try {
-        if (!userId) throw new Error('Please sign in as an artisan before submitting KYC.');
-        await sellerService.submitKYC(userId, form);
-        Alert.alert('Success', 'Application submitted successfully!', [
-          { text: 'OK', onPress: () => navigation.navigate('SellerDashboard') },
-        ]);
-      } catch (err) {
-        Alert.alert('Error', err.message || 'Failed to submit application.');
-      } finally {
-        setLoading(false);
-      }
+      setError('');
+      return;
     }
-  };
+
+    if (!validBankNum) {
+      setError('Please enter a valid bank account number (6 to 34 digits).');
+      return;
+    }
+    if (!bankMatch) {
+      setError('Bank account numbers do not match.');
+      return;
+    }
+    if (!validIfsc) {
+      setError('Please enter a valid 11-character IFSC code (e.g. HDFC0001234).');
+      return;
+    }
+
+    setBusy(true);
+    setError('');
+    try {
+      await sellerService.submitKYC(userId, {
+        businessName: form.businessName.trim(),
+        panNumber: form.panNumber.trim().toUpperCase(),
+        gstNumber: form.gstNumber.trim().toUpperCase() || undefined,
+        bankAccountNumber: form.bankAccountNumber.trim(),
+        ifscCode: form.ifscCode.trim().toUpperCase(),
+      });
+      setSaved(true);
+    } catch (failure) {
+      setError(
+        failure.message ||
+          'Unable to submit your artisan application. Please try again.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title}>Become an Artisan</Text>
-        <Text style={styles.subtitle}>Verify your business to start selling.</Text>
+    <Screen
+      navigation={{
+        ...navigation,
+        canGoBack: () => step > 1 || navigation.canGoBack(),
+        goBack: () => (step > 1 ? setStep(1) : navigation.goBack()),
+      }}
+      title="Become an artisan"
+      subtitle="Share your craft with patrons who appreciate human handiwork."
+      scrollKey={step}
+      footer={
+        userId &&
+        !saved && (
+          <Button
+            busy={busy}
+            disabled={!valid || busy}
+            onPress={next}
+          >
+            {step === 1 ? 'Continue to payout details' : 'Submit artisan application'}
+          </Button>
+        )
+      }
+    >
+      <Notice error>{error}</Notice>
 
-        <View style={styles.progressContainer}>
-          <View style={[styles.progressDot, step >= 1 && styles.progressDotActive]} />
-          <View style={[styles.progressLine, step >= 2 && styles.progressLineActive]} />
-          <View style={[styles.progressDot, step >= 2 && styles.progressDotActive]} />
-        </View>
-
-        <View style={styles.formContainer}>
-          {step === 1 ? (
-            <View>
-              <Text style={styles.sectionTitle}>Business Identity</Text>
-
-              <Text style={styles.label}>Business Name *</Text>
-              <TextInput
-                style={styles.input}
-                value={form.businessName}
-                onChangeText={(text) => handleChange('businessName', text)}
-                placeholder="e.g. Elena Studio Craftworks"
-                placeholderTextColor={colors['on-surface-variant']}
-              />
-
-              <Text style={styles.label}>PAN Number *</Text>
-              <TextInput
-                style={[styles.input, { textTransform: 'uppercase' }]}
-                value={form.panNumber}
-                onChangeText={(text) => handleChange('panNumber', text.toUpperCase())}
-                placeholder="ABCDE1234F"
-                placeholderTextColor={colors['on-surface-variant']}
-                autoCapitalize="characters"
-              />
-              <Text style={styles.hint}>Your Permanent Account Number for tax identity.</Text>
-
-              <Text style={styles.label}>GST Number (Optional)</Text>
-              <TextInput
-                style={[styles.input, { textTransform: 'uppercase' }]}
-                value={form.gstNumber}
-                onChangeText={(text) => handleChange('gstNumber', text.toUpperCase())}
-                placeholder="22AAAAA0000A1Z5"
-                placeholderTextColor={colors['on-surface-variant']}
-                autoCapitalize="characters"
-              />
-            </View>
-          ) : (
-            <View>
-              <Text style={styles.sectionTitle}>Payout Details</Text>
-
-              <Text style={styles.label}>Bank Account Number *</Text>
-              <TextInput
-                style={styles.input}
-                value={form.bankAccountNumber}
-                onChangeText={(text) => handleChange('bankAccountNumber', text)}
-                placeholder="0000123456789"
-                keyboardType="numeric"
-                placeholderTextColor={colors['on-surface-variant']}
-              />
-
-              <Text style={styles.label}>IFSC Code *</Text>
-              <TextInput
-                style={[styles.input, { textTransform: 'uppercase' }]}
-                value={form.ifscCode}
-                onChangeText={(text) => handleChange('ifscCode', text.toUpperCase())}
-                placeholder="SBIN0001234"
-                placeholderTextColor={colors['on-surface-variant']}
-                autoCapitalize="characters"
-              />
-
-              <View style={styles.secureBox}>
-                <Text style={styles.secureText}>
-                  Your financial information is securely processed for payouts.
-                </Text>
-              </View>
-            </View>
-          )}
-
-          <View style={styles.buttonRow}>
-            {step > 1 && (
-              <TouchableOpacity
-                style={styles.backButton}
-                onPress={() => setStep(step - 1)}
-                disabled={loading}
-              >
-                <Text style={styles.backButtonText}>Back</Text>
-              </TouchableOpacity>
-            )}
-            <TouchableOpacity
-              style={[styles.submitButton, step === 1 && { flex: 1 }]}
-              onPress={handleNext}
-              disabled={loading}
-            >
-              {loading ? (
-                <ActivityIndicator color={colors['on-primary']} />
-              ) : (
-                <Text style={styles.submitButtonText}>
-                  {step === 1 ? 'Continue' : 'Submit Application'}
-                </Text>
-              )}
-            </TouchableOpacity>
+      {!userId ? (
+        <EmptyState
+          icon="storefront-outline"
+          title="Sign in to apply as maker"
+          message="Join our verified artisan community and begin selling your handmade pieces."
+          action="Sign in"
+          onAction={() => navigation.navigate('Login')}
+        />
+      ) : saved ? (
+        <EmptyState
+          icon="checkmark-circle-outline"
+          title="Artisan application received"
+          message="Our curation team will review your business and banking verification within 24–48 hours."
+          action="Go to studio dashboard"
+          onAction={() => navigation.navigate('SellerDashboard')}
+        />
+      ) : (
+        <View style={styles.container}>
+          {/* Stepper Header */}
+          <View style={styles.stepperContainer}>
+            {[
+              ['Workshop identity', 1],
+              ['Bank & payouts', 2],
+            ].map(([title, num]) => {
+              const isActive = step === num;
+              const isPast = step > num;
+              return (
+                <TouchableOpacity
+                  key={num}
+                  disabled={step === 1 && num === 2}
+                  onPress={() => setStep(num)}
+                  style={[
+                    styles.stepPill,
+                    isActive && styles.stepPillActive,
+                    highContrast && styles.contrastBorder,
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.stepNum,
+                      isActive && styles.stepNumActive,
+                      isPast && styles.stepNumPast,
+                    ]}
+                  >
+                    {isPast ? (
+                      <Icon name="checkmark" size={14} color="#fff" />
+                    ) : (
+                      <Text
+                        style={[
+                          styles.stepNumText,
+                          isActive && styles.stepNumTextActive,
+                        ]}
+                      >
+                        {num}
+                      </Text>
+                    )}
+                  </View>
+                  <Text
+                    style={[
+                      styles.stepTitle,
+                      isActive && styles.stepTitleActive,
+                    ]}
+                  >
+                    {title}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
+
+          <Reveal key={step} style={{ gap: 18 }}>
+            {step === 1 ? (
+              <>
+                <View style={styles.sectionHeader}>
+                  <Text accessibilityRole="header" style={typography.headlineMd}>
+                    The name behind your craft
+                  </Text>
+                  <Text style={styles.sectionSub}>
+                    Tell us your artisan studio name and legal verification details.
+                  </Text>
+                </View>
+
+                <Field
+                  label="Studio or business name"
+                  placeholder="e.g. Clay & Kiln Studio, Varanasi Weaves"
+                  value={form.businessName}
+                  onChangeText={(v) => update('businessName', v)}
+                  editable={!busy}
+                />
+
+                <Field
+                  label="PAN number"
+                  hint="10-character Permanent Account Number for tax reporting."
+                  placeholder="e.g. ABCDE1234F"
+                  autoCapitalize="characters"
+                  maxLength={10}
+                  value={form.panNumber}
+                  onChangeText={(v) => update('panNumber', v.toUpperCase())}
+                  editable={!busy}
+                  error={
+                    form.panNumber && !validPan
+                      ? 'Format must be 5 letters, 4 digits, 1 letter'
+                      : undefined
+                  }
+                />
+
+                <Field
+                  label="GSTIN number (optional)"
+                  hint="Required if your annual craft turnover exceeds statutory thresholds."
+                  placeholder="15-character GST registration"
+                  autoCapitalize="characters"
+                  maxLength={15}
+                  value={form.gstNumber}
+                  onChangeText={(v) => update('gstNumber', v.toUpperCase())}
+                  editable={!busy}
+                />
+
+                {/* Artisan Pledge Banner */}
+                <View style={styles.pledgeCard}>
+                  <Icon name="leaf-outline" size={22} color={colors.primary} />
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={[typography.labelSm, { color: colors.primary }]}>
+                      TrueHand Craftsmanship Promise
+                    </Text>
+                    <Text style={styles.pledgeText}>
+                      By continuing, you certify that all listed creations are authentically handmade, hand-finished, or small-batch artisan goods.
+                    </Text>
+                  </View>
+                </View>
+              </>
+            ) : (
+              <>
+                <View style={styles.sectionHeader}>
+                  <Text accessibilityRole="header" style={typography.headlineMd}>
+                    Where your earnings go
+                  </Text>
+                  <Text style={styles.sectionSub}>
+                    Proceeds from your sales are deposited directly into this account.
+                  </Text>
+                </View>
+
+                <Field
+                  label="Bank account number"
+                  placeholder="6 to 34 digits"
+                  keyboardType="number-pad"
+                  maxLength={34}
+                  secureTextEntry
+                  value={form.bankAccountNumber}
+                  onChangeText={(v) => update('bankAccountNumber', v)}
+                  editable={!busy}
+                />
+
+                <Field
+                  label="Confirm bank account number"
+                  placeholder="Re-enter to ensure payout accuracy"
+                  keyboardType="number-pad"
+                  maxLength={34}
+                  value={form.confirmBankAccountNumber}
+                  onChangeText={(v) => update('confirmBankAccountNumber', v)}
+                  editable={!busy}
+                  error={
+                    form.confirmBankAccountNumber && !bankMatch
+                      ? 'Bank account numbers do not match'
+                      : undefined
+                  }
+                />
+
+                <Field
+                  label="Bank IFSC code"
+                  hint="11-character code printed on your passbook or cheque."
+                  placeholder="e.g. HDFC0001234, SBIN0000456"
+                  autoCapitalize="characters"
+                  maxLength={11}
+                  value={form.ifscCode}
+                  onChangeText={(v) => update('ifscCode', v.toUpperCase())}
+                  editable={!busy}
+                  error={
+                    form.ifscCode && !validIfsc
+                      ? 'IFSC must be 4 letters, 0, then 6 alphanumeric characters'
+                      : undefined
+                  }
+                />
+
+                <Button
+                  variant="plain"
+                  icon="arrow-back-outline"
+                  onPress={() => setStep(1)}
+                >
+                  Back to studio details
+                </Button>
+              </>
+            )}
+          </Reveal>
         </View>
-      </ScrollView>
-    </SafeAreaView>
+      )}
+    </Screen>
   );
-};
+}
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors['surface-linen'] },
-  content: { padding: spacing.lg, paddingBottom: 40 },
-  title: {
-    ...typography.displayMd,
-    color: colors['forest-green'],
-    textAlign: 'center',
-    marginBottom: spacing.xs,
+  container: {
+    gap: 20,
   },
-  subtitle: {
-    ...typography.bodyMd,
-    color: colors['on-surface-variant'],
-    textAlign: 'center',
-    marginBottom: spacing.xl,
-  },
-
-  progressContainer: {
+  stepperContainer: {
     flexDirection: 'row',
+    gap: 12,
+  },
+  stepPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 10,
+    borderRadius: radii.small,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: colors.separator,
+  },
+  stepPillActive: {
+    backgroundColor: '#E6EFE8',
+    borderColor: colors.primary,
+  },
+  contrastBorder: {
+    borderWidth: 2,
+    borderColor: colors.charcoal,
+  },
+  stepNum: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#EAEEE8',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.xl,
   },
-  progressDot: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: colors['outline-variant'],
+  stepNumActive: {
+    backgroundColor: colors.primary,
   },
-  progressDotActive: { backgroundColor: colors['forest-green'] },
-  progressLine: {
-    width: 60,
-    height: 2,
-    backgroundColor: colors['outline-variant'],
-    marginHorizontal: 8,
+  stepNumPast: {
+    backgroundColor: colors.primary,
   },
-  progressLineActive: { backgroundColor: colors['forest-green'] },
-
-  formContainer: {
-    backgroundColor: colors['surface-container-lowest'],
-    padding: spacing.lg,
-    borderRadius: 12,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
+  stepNumText: {
+    ...typography.caption,
+    color: colors.outline,
+    fontWeight: '700',
   },
-  sectionTitle: { ...typography.headlineSm, color: colors['on-surface'], marginBottom: spacing.lg },
-
-  label: {
+  stepNumTextActive: {
+    color: '#fff',
+  },
+  stepTitle: {
     ...typography.labelSm,
-    color: colors['on-surface'],
-    marginBottom: spacing.xs,
-    marginTop: spacing.md,
+    color: colors.outline,
   },
-  input: {
-    borderWidth: 1,
-    borderColor: colors['outline-variant'],
-    borderRadius: 6,
-    padding: spacing.md,
-    ...typography.bodyMd,
-    color: colors['on-surface'],
+  stepTitleActive: {
+    color: colors.primary,
+    fontWeight: '600',
   },
-  hint: { ...typography.bodySm, fontSize: 12, color: colors['on-surface-variant'], marginTop: 4 },
-
-  secureBox: {
-    backgroundColor: 'rgba(22, 52, 40, 0.05)',
-    padding: spacing.md,
-    borderRadius: 8,
-    marginTop: spacing.xl,
+  sectionHeader: {
+    gap: 4,
   },
-  secureText: { ...typography.bodySm, color: colors['on-surface-variant'], textAlign: 'center' },
-
-  buttonRow: {
+  sectionSub: {
+    ...typography.bodySm,
+    color: colors.outline,
+    lineHeight: 18,
+  },
+  pledgeCard: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: spacing.xl,
-    paddingTop: spacing.lg,
-    borderTopWidth: 1,
-    borderTopColor: colors['outline-variant'],
-  },
-  backButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderWidth: 1,
-    borderColor: colors['outline-variant'],
-    borderRadius: 6,
-  },
-  backButtonText: { ...typography.labelMd, color: colors['on-surface'] },
-  submitButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    backgroundColor: colors['forest-green'],
-    borderRadius: 6,
-    flex: 1,
-    marginLeft: spacing.md,
     alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: radii.small,
+    backgroundColor: '#E6EFE8',
+    marginTop: 4,
   },
-  submitButtonText: { ...typography.labelMd, color: colors['on-primary'] },
+  pledgeText: {
+    ...typography.caption,
+    color: colors.primary,
+    lineHeight: 16,
+  },
 });
-
-export default SellerSignupScreen;

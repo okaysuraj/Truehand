@@ -1,29 +1,36 @@
-import api from '../../services/api';
 import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet, ScrollView, Animated, Dimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors, spacing } from '../../theme/theme';
-const { width } = Dimensions.get('window');
-const Skeleton = ({ width, height, style, delay = 0 }) => {
-  const opacity = useRef(new Animated.Value(0.5)).current;
+import { View, StyleSheet, Animated, useWindowDimensions } from 'react-native';
+import { colors, spacing, radii } from '../../theme/theme';
+import { useAccessibility, Screen } from '../../components/ui';
+
+const Skeleton = ({ width, height, style, delay = 0, borderRadius = radii.small }) => {
+  const { reduceMotion } = useAccessibility();
+  const opacity = useRef(new Animated.Value(0.4)).current;
+
   useEffect(() => {
-    Animated.loop(
+    if (reduceMotion) {
+      opacity.setValue(0.7);
+      return;
+    }
+    const animation = Animated.loop(
       Animated.sequence([
         Animated.timing(opacity, {
-          toValue: 1,
-          duration: 1000,
+          toValue: 0.9,
+          duration: 900,
           useNativeDriver: true,
           delay,
         }),
         Animated.timing(opacity, {
-          toValue: 0.5,
-          duration: 1000,
+          toValue: 0.4,
+          duration: 900,
           useNativeDriver: true,
         }),
       ]),
-    ).start();
-  }, [opacity, delay]);
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [opacity, delay, reduceMotion]);
+
   return (
     <Animated.View
       style={[
@@ -32,139 +39,93 @@ const Skeleton = ({ width, height, style, delay = 0 }) => {
           width,
           height,
           opacity,
+          borderRadius,
         },
         style,
       ]}
     />
   );
 };
-export default function LoadingSkeletonScreen() {
+
+export default function LoadingSkeletonScreen({ navigation }) {
+  const { width } = useWindowDimensions();
+  const colWidth = Math.floor((width - 40 - 14) / 2);
+
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <Ionicons
-          name="menu"
-          size={28}
-          color={colors['forest-green']}
-          style={styles.iconPlaceholder}
-        />
-        <View style={styles.headerTitlePlaceholder}>
-          <Skeleton width={120} height={20} />
-        </View>
-        <Ionicons
-          name="bag-outline"
-          size={24}
-          color={colors['forest-green']}
-          style={styles.iconPlaceholder}
-        />
-      </View>
+    <Screen
+      navigation={navigation}
+      title="Loading"
+      largeTitle={false}
+      accessibilityRole="progressbar"
+      accessibilityLabel="Loading content placeholder"
+    >
+      <View
+        style={{ gap: 20 }}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        {/* Banner Skeleton */}
+        <Skeleton width="100%" height={120} borderRadius={radii.medium} />
 
-      <ScrollView contentContainerStyle={styles.content}>
-        {/* Category Header Skeleton */}
-        <View style={styles.categoryHeader}>
-          <Skeleton width={200} height={32} style={styles.marginBottom} />
-          <Skeleton width={160} height={16} />
-        </View>
-
-        {/* Filter/Sort Bar Skeleton */}
+        {/* Filter / Category Row */}
         <View style={styles.filterBar}>
-          <View style={styles.filterLeft}>
-            <Skeleton width={80} height={32} style={styles.filterChip} />
-            <Skeleton width={80} height={32} style={styles.filterChip} />
-          </View>
-          <Skeleton width={100} height={32} />
+          <Skeleton width={88} height={36} borderRadius={radii.pill} />
+          <Skeleton width={100} height={36} borderRadius={radii.pill} />
+          <Skeleton width={76} height={36} borderRadius={radii.pill} />
+          <Skeleton width={92} height={36} borderRadius={radii.pill} />
         </View>
 
-        {/* Product Grid Skeleton */}
+        {/* Product Cards Grid Skeleton */}
         <View style={styles.grid}>
           {[1, 2, 3, 4].map((item, index) => (
-            <View key={item} style={styles.gridItem}>
+            <View key={item} style={[styles.gridItem, { width: colWidth }]}>
               <Skeleton
                 width="100%"
-                height={(width / 2 - spacing.marginMobile * 1.5) * 1.33}
-                style={styles.gridImage}
-                delay={index * 200}
+                height={colWidth * 1.25}
+                borderRadius={radii.medium}
+                delay={index * 150}
               />
-              <Skeleton width="80%" height={16} style={styles.gridTitle} delay={index * 200} />
-              <Skeleton width="40%" height={16} delay={index * 200} />
+              <View style={styles.cardInfo}>
+                <Skeleton
+                  width="85%"
+                  height={16}
+                  borderRadius={4}
+                  delay={index * 150 + 50}
+                />
+                <Skeleton
+                  width="45%"
+                  height={14}
+                  borderRadius={4}
+                  delay={index * 150 + 100}
+                />
+              </View>
             </View>
           ))}
         </View>
-      </ScrollView>
-    </SafeAreaView>
+      </View>
+    </Screen>
   );
 }
+
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors['surface-linen'],
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.marginMobile,
-    height: 64,
-    backgroundColor: 'rgba(252, 249, 248, 0.9)',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(22, 52, 40, 0.05)',
-  },
-  iconPlaceholder: {
-    opacity: 0.5,
-  },
-  headerTitlePlaceholder: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  content: {
-    paddingHorizontal: spacing.marginMobile,
-    paddingTop: spacing.stackLg,
-    paddingBottom: spacing.sectionGap,
-  },
   skeleton: {
-    backgroundColor: colors['surface-container-high'],
-    borderRadius: 4,
-  },
-  marginBottom: {
-    marginBottom: spacing.stackMd,
-  },
-  categoryHeader: {
-    alignItems: 'center',
-    marginBottom: spacing.stackLg,
+    backgroundColor: '#E4EAE1',
   },
   filterBar: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.stackLg,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(193, 200, 195, 0.2)',
-    // outline-variant/20
-    paddingBottom: spacing.stackSm,
-  },
-  filterLeft: {
-    flexDirection: 'row',
-    gap: spacing.stackSm,
-  },
-  filterChip: {
-    borderRadius: 16,
+    gap: 10,
+    overflow: 'hidden',
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: spacing.stackMd,
+    gap: 14,
   },
   gridItem: {
-    width: (width - spacing.marginMobile * 2 - spacing.stackMd) / 2,
-    alignItems: 'center',
-    marginBottom: spacing.stackMd,
+    gap: 10,
   },
-  gridImage: {
-    borderRadius: 8,
-    marginBottom: spacing.stackMd,
-  },
-  gridTitle: {
-    marginBottom: spacing.stackSm,
+  cardInfo: {
+    gap: 6,
+    paddingHorizontal: 2,
   },
 });

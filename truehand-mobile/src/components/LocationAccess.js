@@ -1,10 +1,14 @@
+import { Button as NativeAction, Field as NativeField } from './ui';
+import { Screen, Text, TouchableOpacity } from './ui';
 import React, { useState } from 'react';
-import { Text, ScrollView, TouchableOpacity } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
-import { colors } from '../theme/theme';
+
 export default function LocationAccess({ navigation }) {
-  const [state, setState] = useState({ busy: false, position: null, error: '' });
+  const [state, setState] = useState({
+    busy: false,
+    position: null,
+    error: '',
+  });
   async function request() {
     setState({ busy: true, position: null, error: '' });
     try {
@@ -13,7 +17,9 @@ export default function LocationAccess({ navigation }) {
         throw new Error(
           'Location permission was denied. You can change it in your device settings.',
         );
-      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      const position = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.High,
+      });
       setState({ busy: false, position: position.coords, error: '' });
     } catch (error) {
       setState({
@@ -24,28 +30,22 @@ export default function LocationAccess({ navigation }) {
     }
   }
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors['surface-linen'] }}>
-      <ScrollView contentContainerStyle={{ padding: 24, gap: 24 }}>
-        <Text style={{ fontSize: 32, color: colors['forest-green'] }}>Location access</Text>
+    <Screen navigation={navigation} title="Location access" keyboard>
+      <Text>
+        Location access supports address coordinates and delivery tracking.
+        Couriers can share their location from an assigned delivery while that
+        screen is open.
+      </Text>
+      <NativeAction disabled={state.busy} accessibilityRole="button" onPress={request}>{state.busy ? 'Getting location…' : 'Allow location access'}</NativeAction>
+      {!!state.error && <Text accessibilityRole="alert">{state.error}</Text>}
+      {state.position && (
         <Text>
-          Location access supports address coordinates and delivery tracking. Couriers can share
-          their location from an assigned delivery while that screen is open.
+          Reported location: {state.position.latitude.toFixed(6)},{' '}
+          {state.position.longitude.toFixed(6)}. Accuracy:{' '}
+          {Math.round(state.position.accuracy)} m.
         </Text>
-        <TouchableOpacity disabled={state.busy} accessibilityRole="button" onPress={request}>
-          <Text>{state.busy ? 'Getting location…' : 'Allow location access'}</Text>
-        </TouchableOpacity>
-        {!!state.error && <Text accessibilityRole="alert">{state.error}</Text>}
-        {state.position && (
-          <Text>
-            Reported location: {state.position.latitude.toFixed(6)},{' '}
-            {state.position.longitude.toFixed(6)}. Accuracy: {Math.round(state.position.accuracy)}{' '}
-            m.
-          </Text>
-        )}
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text>Return to marketplace</Text>
-        </TouchableOpacity>
-      </ScrollView>
-    </SafeAreaView>
+      )}
+      <NativeAction onPress={() => navigation.goBack()} variant="secondary">Return to marketplace</NativeAction>
+    </Screen>
   );
 }

@@ -1,84 +1,67 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React from "react";
+import { Link } from "react-router-dom";
+import Icon from "./Icon";
 
-const Footer = () => {
+export default function Footer() {
   return (
-    <footer className="w-full border-t border-outline-variant/30 bg-surface-container-low dark:bg-tertiary">
-      <div className="w-full px-margin-desktop py-section-gap max-w-container-max mx-auto grid grid-cols-1 md:grid-cols-4 gap-gutter">
-        {/* Brand Info */}
-        <div className="flex flex-col gap-6">
-          <h2 className="font-headline-md text-headline-md text-on-surface dark:text-on-tertiary-fixed">
-            TrueHand
-          </h2>
-          <p className="font-body-md text-body-md text-on-surface-variant dark:text-on-tertiary-container">
-            Curating the world's most exceptional handcrafted goods, honoring the hands that build
-            our future.
-          </p>
+    <footer className="site-footer">
+      <div className="site-container">
+        <div className="footer-top">
+          <div className="footer-brand">
+            <Link to="/" aria-label="TrueHand home">
+              <img
+                src="/images/logo.svg"
+                alt="TrueHand"
+                width="185"
+                height="35"
+              />
+            </Link>
+            <p>
+              Objects with a story.
+              <br />
+              Made by hands, chosen by heart.
+            </p>
+            <span className="footer-made">
+              <Icon name="leaf" size={16} /> A little more thoughtful, by
+              nature.
+            </span>
+          </div>
+          <div>
+            <h2>Discover</h2>
+            <Link to="/products">The collection</Link>
+            <Link to="/categories">Shop by craft</Link>
+            <Link to="/features/artisans">Meet the artisans</Link>
+            <Link to="/features/authentic-craft">The art of handmade</Link>
+          </div>
+          <div>
+            <h2>Here to help</h2>
+            <Link to="/help">Help & support</Link>
+            <Link to="/faq">Common questions</Link>
+            <Link to="/orders">Your orders</Link>
+            <Link to="/features/privacy">Privacy policy</Link>
+          </div>
+          <div className="footer-invitation">
+            <h2>Made something special?</h2>
+            <p>
+              There’s a place for your craft here. Share your work with people
+              who appreciate it.
+            </p>
+            <Link to="/seller/signup" className="text-link">
+              Become an artisan <Icon name="arrow" size={18} />
+            </Link>
+          </div>
         </div>
-
-        {/* Navigation Links Column */}
-        <div className="flex flex-col gap-4">
-          <h4 className="font-label-md text-label-md text-on-surface dark:text-on-tertiary-fixed uppercase tracking-wider">
-            Explore
-          </h4>
-          <nav className="flex flex-col gap-2">
-            <Link
-              to="/features/authentic-craft"
-              className="font-label-sm text-label-sm text-on-surface-variant dark:text-on-tertiary-container hover:text-forest-green transition-colors"
-            >
-              Sustainability
-            </Link>
-            <Link
-              to="/features/artisans"
-              className="font-label-sm text-label-sm text-on-surface-variant dark:text-on-tertiary-container hover:text-forest-green transition-colors"
-            >
-              Artisan Collective
-            </Link>
-            <Link
-              to="/features/authentic-craft"
-              className="font-label-sm text-label-sm text-on-surface-variant dark:text-on-tertiary-container hover:text-forest-green transition-colors"
-            >
-              Materials Guide
-            </Link>
-          </nav>
-        </div>
-
-        {/* Help Links Column */}
-        <div className="flex flex-col gap-4">
-          <h4 className="font-label-md text-label-md text-on-surface dark:text-on-tertiary-fixed uppercase tracking-wider">
-            Support
-          </h4>
-          <nav className="flex flex-col gap-2">
-            <Link
-              to="/features/help"
-              className="font-label-sm text-label-sm text-on-surface-variant dark:text-on-tertiary-container hover:text-forest-green transition-colors"
-            >
-              Help
-            </Link>
-            <Link
-              to="/features/privacy"
-              className="font-label-sm text-label-sm text-on-surface-variant dark:text-on-tertiary-container hover:text-forest-green transition-colors"
-            >
-              Privacy
-            </Link>
-            <Link
-              to="/features/terms"
-              className="font-label-sm text-label-sm text-on-surface-variant dark:text-on-tertiary-container hover:text-forest-green transition-colors"
-            >
-              Terms
-            </Link>
-          </nav>
-        </div>
-
-        {/* Copyright and Social */}
-        <div className="flex flex-col gap-4">
-          <p className="font-label-sm text-label-sm text-on-surface-variant dark:text-on-tertiary-container mt-4">
-            &copy; {new Date().getFullYear()} TrueHand Artisanal Marketplace. All rights reserved.
-          </p>
+        <div className="footer-bottom">
+          <span>
+            © {new Date().getFullYear()} TrueHand. All rights reserved.
+          </span>
+          <div>
+            <Link to="/features/terms">Terms of use</Link>
+            <Link to="/features">Explore TrueHand</Link>
+            <span>India · INR ₹</span>
+          </div>
         </div>
       </div>
     </footer>
   );
-};
-
-export default Footer;
+}

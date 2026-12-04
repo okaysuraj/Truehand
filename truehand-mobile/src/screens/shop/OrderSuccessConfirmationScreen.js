@@ -1,12 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Text, TouchableOpacity, ScrollView } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View } from 'react-native';
+import { Screen, Text, Button, Group, Notice, EmptyState } from '../../components/ui';
+import { LoadingState, StatusPill } from '../../components/ui/Feedback';
+import { formatValue } from '../../../../shared/feature-contract';
+import { colors, typography } from '../../theme/theme';
 import api from '../../services/api';
-import { colors } from '../../theme/theme';
+
 export default function OrderSuccessConfirmationScreen({ navigation, route }) {
   const id = route?.params?.id || route?.params?.orderId;
   const [order, setOrder] = useState(null);
   const [error, setError] = useState('');
+  const [revision, setRevision] = useState(0);
+
   useEffect(() => {
     let active = true;
     setOrder(null);
@@ -20,62 +25,84 @@ export default function OrderSuccessConfirmationScreen({ navigation, route }) {
       .then(({ data }) => {
         if (active) setOrder(data);
       })
-      .catch((err) => {
-        if (active) setError(err.response?.data?.error || 'Unable to load this order.');
+      .catch((failure) => {
+        if (active)
+          setError(failure.response?.data?.error || 'Unable to load your order.');
       });
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, revision]);
+
+  const isPaid = order?.paymentStatus === 'PAID';
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors['surface-linen'] }}>
-      <ScrollView contentContainerStyle={{ padding: 24, gap: 20 }}>
-        <Text
-          style={{
-            fontFamily: 'EBGaramond_500Medium',
-            fontSize: 32,
-            color: colors['forest-green'],
-          }}
-        >
-          {order?.paymentStatus === 'PAID' ? 'Thank you for your order' : 'Order status'}
-        </Text>
-        {!!error && <Text accessibilityRole="alert">{error}</Text>}
-        {!order && !error && <Text>Loading order...</Text>}
-        {order && (
-          <>
-            <Text>Order number: {order.orderNumber}</Text>
-            <Text>Payment: {order.paymentStatus}</Text>
-            <Text>Status: {order.status}</Text>
-            <Text>
-              Total:{' '}
-              {new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(
-                order.totalAmount,
-              )}
-            </Text>
-            <Text>Delivery address: {order.deliveryAddress}</Text>
-            <Text>
-              Estimated delivery:{' '}
-              {order.delivery?.estimatedDeliveryTime
-                ? new Date(order.delivery.estimatedDeliveryTime).toLocaleString()
-                : 'Awaiting a delivery estimate'}
-            </Text>
-            <TouchableOpacity
+    <Screen
+      navigation={navigation}
+      title={isPaid ? 'On its way to you.' : 'Order status'}
+      subtitle={isPaid ? 'Thank you for supporting independent makers.' : undefined}
+      contentStyle={{ gap: 20 }}
+    >
+      <Notice error onRetry={() => setRevision((value) => value + 1)}>
+        {error}
+      </Notice>
+      {!order && !error && <LoadingState label="Loading your order…" />}
+      {order && (
+        <>
+          <EmptyState
+            icon={isPaid ? 'checkmark-circle-outline' : 'receipt-outline'}
+            title={isPaid ? 'Thank you for choosing handmade.' : order.orderNumber}
+            message={`Order #${order.orderNumber}`}
+          />
+          <Group style={{ padding: 20, gap: 12 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <StatusPill value={order.paymentStatus} />
+              <StatusPill value={order.status} />
+            </View>
+            <View style={{ gap: 4 }}>
+              <Text style={[typography.labelSm, { color: colors.outline }]}>Total amount</Text>
+              <Text style={typography.headlineMd}>{formatValue(order.totalAmount, 'money')}</Text>
+            </View>
+            <View style={{ gap: 4 }}>
+              <Text style={[typography.labelSm, { color: colors.outline }]}>Delivery address</Text>
+              <Text>{order.deliveryAddress}</Text>
+            </View>
+            <View style={{ gap: 4 }}>
+              <Text style={[typography.labelSm, { color: colors.outline }]}>Estimated delivery</Text>
+              <Text style={{ color: colors.primary, fontWeight: '500' }}>
+                {order.delivery?.estimatedDeliveryTime
+                  ? formatValue(order.delivery.estimatedDeliveryTime, 'date')
+                  : 'Awaiting an estimate'}
+              </Text>
+            </View>
+          </Group>
+          <View style={{ gap: 12, marginTop: 4 }}>
+            <Button
               onPress={() =>
                 navigation.navigate('OrderDetail', { id: order.id, orderId: order.id })
               }
             >
-              <Text style={{ color: colors['forest-green'], textDecorationLine: 'underline' }}>
-                View order details
-              </Text>
-            </TouchableOpacity>
-          </>
-        )}
-        <TouchableOpacity onPress={() => navigation.navigate('Home')}>
-          <Text style={{ color: colors['forest-green'], textDecorationLine: 'underline' }}>
-            Continue shopping
-          </Text>
-        </TouchableOpacity>
-      </ScrollView>
-    </SafeAreaView>
+              View order details
+            </Button>
+            {isPaid && (
+              <Button
+                variant="secondary"
+                icon="bicycle-outline"
+                onPress={() => navigation.navigate('Tracking', { id: order.id })}
+              >
+                Track delivery
+              </Button>
+            )}
+            <Button
+              variant="plain"
+              onPress={() => navigation.navigate('MainTabs', { screen: 'Home' })}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              Continue shopping
+            </Button>
+          </View>
+        </>
+      )}
+    </Screen>
   );
 }

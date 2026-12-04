@@ -1,175 +1,147 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  ScrollView,
-  TouchableOpacity,
-  Image,
-  ActivityIndicator,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, View, Keyboard } from 'react-native';
 import * as Crypto from 'expo-crypto';
+import {
+  Screen,
+  Text,
+  Field,
+  Button,
+  Group,
+  Notice,
+  EmptyState,
+  Section,
+} from './ui';
+import { LoadingState } from './ui/Feedback';
+import ProductCard from './ProductCard';
 import { useAuthStore } from '../store/useAuthStore';
 import api from '../services/api';
 import { createCatalogAssistanceHook } from '../../../shared/catalog-assistance';
 import { formatValue } from '../../../shared/feature-contract';
-const button = {
-  borderWidth: 1,
-  borderColor: '#c1c8c3',
-  padding: 14,
-  minHeight: 48,
-};
-const useAssistance = createCatalogAssistanceHook(React, api, () => Crypto.randomUUID());
+import { colors, typography } from '../theme/theme';
+
+const useAssistance = createCatalogAssistanceHook(
+  React,
+  api,
+  () => Crypto.randomUUID(),
+);
+
 export default function CatalogAssistance({ navigation }) {
   const user = useAuthStore((state) => state.user);
   const state = useAssistance(user?.id);
   const [question, setQuestion] = useState('');
   const [search, setSearch] = useState('');
+
+  const submit = () => {
+    Keyboard.dismiss();
+    if (!question.trim()) return;
+    state.ask(question, search);
+  };
+
   return (
-    <SafeAreaView
-      style={{
-        flex: 1,
-        backgroundColor: '#fcf9f8',
-      }}
+    <Screen
+      navigation={navigation}
+      title="A little help finding it"
+      subtitle="Tell us what you have in mind."
+      keyboard
+      onRefresh={user ? state.retry : undefined}
+      refreshing={state.loading}
+      listData={state.history}
+      keyExtractor={(item) => String(item.id)}
+      renderItem={({ item }) => (
+        <Group style={{ padding: 18, gap: 10 }}>
+          <Text style={typography.labelMd}>{item.question}</Text>
+          <Text style={{ lineHeight: 22 }}>{item.response}</Text>
+          <Text style={[typography.labelSm, { color: colors.outline }]}>
+            {formatValue(item.createdAt, 'date')}
+          </Text>
+        </Group>
+      )}
     >
-      <ScrollView
-        contentContainerStyle={{
-          padding: 24,
-          gap: 24,
-        }}
-      >
-        <TouchableOpacity style={button} onPress={() => navigation.goBack()}>
-          <Text>Back</Text>
-        </TouchableOpacity>
-        <Text
-          style={{
-            fontSize: 30,
-          }}
-        >
-          Catalog assistant
-        </Text>
-        <Text>
-          Find products using catalog names, descriptions and your budget. Results come from
-          available database records.
-        </Text>
-        {!user ? (
-          <TouchableOpacity style={button} onPress={() => navigation.navigate('Login')}>
-            <Text>Sign in to continue</Text>
-          </TouchableOpacity>
-        ) : (
-          <>
-            <Text>What are you looking for?</Text>
-            <TextInput
-              accessibilityLabel="What are you looking for?"
-              style={button}
-              multiline
-              maxLength={1000}
-              value={question}
-              onChangeText={setQuestion}
-            />
-            <Text>Exact search terms (optional)</Text>
-            <TextInput
-              accessibilityLabel="Exact search terms (optional)"
-              style={button}
-              maxLength={200}
-              value={search}
-              onChangeText={setSearch}
-            />
-            <TouchableOpacity
-              style={button}
-              disabled={state.busy || !question.trim()}
-              onPress={() => state.ask(question, search)}
-            >
-              <Text>Search catalog</Text>
-            </TouchableOpacity>
-            {!!state.error && (
-              <>
-                <Text accessibilityRole="alert">{state.error}</Text>
-                <TouchableOpacity style={button} onPress={state.retry}>
-                  <Text>Retry</Text>
-                </TouchableOpacity>
-              </>
-            )}
-            {state.loading && <ActivityIndicator />}
-            {state.reply && (
-              <View
-                style={{
-                  gap: 16,
-                }}
-              >
-                <Text>Catalog query: {state.reply.catalogQuery}</Text>
-                <Text>{state.reply.response}</Text>
-                {state.reply.products.map((product) => (
-                  <View
-                    key={product.id}
-                    style={{
-                      gap: 12,
-                    }}
-                  >
-                    {product.imageUrl && (
-                      <Image
-                        source={{
-                          uri: product.imageUrl,
-                        }}
-                        style={{
-                          height: 200,
-                          width: '100%',
-                        }}
-                        resizeMode="contain"
+      <Notice error onRetry={state.retry}>
+        {state.error}
+      </Notice>
+      {!user ? (
+        <EmptyState
+          icon="chatbubbles-outline"
+          title="Find a piece with a story"
+          message="Sign in to ask for personalized recommendations from our catalog."
+          action="Sign in"
+          onAction={() => navigation.navigate('Login')}
+        />
+      ) : (
+        <>
+          <Text style={{ color: colors.outline, lineHeight: 22 }}>
+            Tell us what you have in mind. We’ll look through the available collection to find handcrafted pieces that match.
+          </Text>
+          <Field
+            label="What are you looking for?"
+            placeholder="A thoughtful housewarming gift, ceramic dinnerware, a blue scarf…"
+            multiline
+            maxLength={1000}
+            value={question}
+            onChangeText={setQuestion}
+          />
+          <Field
+            label="Exact search terms (optional)"
+            placeholder="e.g. terracotta, linen, brass"
+            maxLength={200}
+            value={search}
+            onChangeText={setSearch}
+            returnKeyType="search"
+            onSubmitEditing={submit}
+          />
+          <Button
+            busy={state.busy}
+            disabled={!question.trim()}
+            icon="search"
+            onPress={submit}
+          >
+            Search catalog
+          </Button>
+          {state.reply && (
+            <Section title="Found for you">
+              <Group style={{ padding: 18 }}>
+                <Text style={{ lineHeight: 24 }}>{state.reply.response}</Text>
+              </Group>
+              {state.reply.products?.length > 0 && (
+                <ScrollView
+                  horizontal
+                  directionalLockEnabled
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 12, paddingVertical: 4 }}
+                >
+                  {state.reply.products.map((product) => (
+                    <View key={product.id} style={{ width: 230 }}>
+                      <ProductCard
+                        compact
+                        product={product}
+                        navigation={navigation}
                       />
-                    )}
-                    <TouchableOpacity
-                      style={button}
-                      onPress={() =>
-                        navigation.navigate('ProductDetail', {
-                          productId: product.id,
-                        })
-                      }
-                    >
-                      <Text>{product.name}</Text>
-                    </TouchableOpacity>
-                    <Text>
-                      {formatValue(product.price, 'money')} · Stock {product.stockQuantity}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            )}
-            <TouchableOpacity
-              style={button}
-              onPress={() =>
-                navigation.navigate('Feature', {
-                  feature: 'support',
-                })
-              }
-            >
-              <Text>Contact support</Text>
-            </TouchableOpacity>
-            <Text
-              style={{
-                fontSize: 24,
-              }}
-            >
-              Previous requests
-            </Text>
-            {state.history.map((row) => (
-              <View
-                key={row.id}
-                style={{
-                  gap: 8,
-                }}
-              >
-                <Text>{row.question}</Text>
-                <Text>Catalog query: {row.catalogQuery}</Text>
-                <Text>{row.response}</Text>
-                <Text>{formatValue(row.createdAt, 'date')}</Text>
-              </View>
-            ))}
-            {!state.loading && !state.history.length && <Text>No requests yet.</Text>}
-          </>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+                    </View>
+                  ))}
+                </ScrollView>
+              )}
+            </Section>
+          )}
+          <Button
+            variant="secondary"
+            onPress={() => navigation.navigate('Feature', { feature: 'support' })}
+          >
+            Contact support
+          </Button>
+          <Text accessibilityRole="header" style={typography.headlineMd}>
+            Previous requests
+          </Text>
+          {state.loading && <LoadingState label="Loading requests…" />}
+          {!state.loading && !state.history.length && (
+            <EmptyState
+              icon="chatbubble-outline"
+              title="Your first conversation starts here"
+              message="Ask a question above and our curator assistant will help you find the right craft."
+            />
+          )}
+        </>
+      )}
+    </Screen>
   );
 }

@@ -8,6 +8,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
+  onIdTokenChanged,
   updateProfile,
   sendPasswordResetEmail,
   confirmPasswordReset,
@@ -29,6 +30,10 @@ const mapFirebaseAuthError = (error) => {
       return 'Email/password sign-in is disabled for this Firebase project. Enable it in Firebase Console > Authentication > Sign-in method.';
     case 'auth/invalid-api-key':
       return 'Firebase API key is invalid. Check the mobile environment values.';
+    case 'auth/user-not-found':
+    case 'auth/wrong-password':
+    case 'auth/invalid-credential':
+      return 'Invalid email or password.';
     default:
       return error?.message || 'Unable to complete the request.';
   }
@@ -38,22 +43,37 @@ export const authService = {
   restoreSession: async () => {
     await auth.authStateReady();
     if (!auth.currentUser || !auth.currentUser.emailVerified) {
-      await AsyncStorage.multiRemove(['user', 'token']);
+      await AsyncStorage.multiRemove(['user', 'token', 'pendingRole']);
       return null;
     }
     const identity = auth.currentUser;
     const idToken = await identity.getIdToken();
     const role = (await AsyncStorage.getItem('pendingRole')) || 'CUSTOMER';
     requireAuthIdentity(auth, identity);
-    const { data } = await api.post('/auth/firebase-login', { idToken, role });
-    requireAuthIdentity(auth, identity);
-    const user = { ...data, id: data.userId, firebaseUid: identity.uid };
-    await AsyncStorage.multiSet([
-      ['user', JSON.stringify(user)],
-      ['token', idToken],
-    ]);
-    requireAuthIdentity(auth, identity);
-    return user;
+    try {
+      const { data } = await api.post('/auth/firebase-login', { idToken, role });
+      requireAuthIdentity(auth, identity);
+      const user = { ...data, id: data.userId, firebaseUid: identity.uid };
+      await AsyncStorage.multiSet([
+        ['user', JSON.stringify(user)],
+        ['token', idToken],
+      ]);
+      requireAuthIdentity(auth, identity);
+      return user;
+    } catch (apiError) {
+      requireAuthIdentity(auth, identity);
+      // If 4xx client rejection (e.g. invalid credentials or revoked access on backend)
+      if (apiError.response && apiError.response.status >= 400 && apiError.response.status < 500) {
+        await AsyncStorage.multiRemove(['user', 'token', 'pendingRole']);
+        return null;
+      }
+      // If offline or temporary backend error, maintain session if cached user matches identity
+      const cached = await authService.getCurrentUser();
+      if (cached && cached.firebaseUid === identity.uid) {
+        return cached;
+      }
+      throw apiError;
+    }
   },
   register: async (data) => {
     try {
@@ -102,8 +122,8 @@ export const authService = {
   },
   isCurrentSession: (user) => !!user && auth.currentUser?.uid === user.firebaseUid,
   getCurrentUser: async () => {
-    const u = await AsyncStorage.getItem('user');
     try {
+      const u = await AsyncStorage.getItem('user');
       const data = u ? JSON.parse(u) : null;
       return data ? { ...data, id: data.id ?? data.userId } : null;
     } catch {
@@ -111,23 +131,35 @@ export const authService = {
     }
   },
   forgotPassword: async ({ email }) => {
-    await sendPasswordResetEmail(auth, email);
-    return { data: { message: 'Password reset instructions sent.' } };
+    try {
+      await sendPasswordResetEmail(auth, email);
+      return { data: { message: 'Password reset instructions sent.' } };
+    } catch (error) {
+      throw new Error(mapFirebaseAuthError(error));
+    }
   },
   resetPassword: async ({ token, oobCode, password }) => {
-    await confirmPasswordReset(auth, oobCode || token, password);
-    return { data: { message: 'Password reset completed.' } };
+    try {
+      await confirmPasswordReset(auth, oobCode || token, password);
+      return { data: { message: 'Password reset completed.' } };
+    } catch (error) {
+      throw new Error(mapFirebaseAuthError(error));
+    }
   },
   logout: async () => {
     const identity = auth.currentUser;
-    await unregisterPush();
-    requireAuthIdentity(auth, identity);
-    await signOut(auth);
+    try {
+      await unregisterPush();
+    } catch {}
+    if (identity) {
+      requireAuthIdentity(auth, identity);
+      await signOut(auth);
+    }
     if (auth.currentUser) return;
-    await AsyncStorage.removeItem('token');
-    await AsyncStorage.removeItem('user');
+    await AsyncStorage.multiRemove(['token', 'user', 'pendingRole']);
   },
   observeAuth: (callback) => onAuthStateChanged(auth, callback),
+  observeIdToken: (callback) => onIdTokenChanged(auth, callback),
 };
 
 serializeAuthOperations(authService);

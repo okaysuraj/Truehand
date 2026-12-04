@@ -27,6 +27,7 @@ export default function ProductImport() {
           </Link>
           <input
             type="file"
+            aria-label="Product CSV file"
             accept=".csv,text/csv"
             disabled={state.busy}
             onChange={(event) => state.select(event.target.files[0])}

@@ -1,288 +1,348 @@
 import React, { useState } from 'react';
+import { View, Switch, StyleSheet } from 'react-native';
 import {
-  View,
+  Screen,
   Text,
-  StyleSheet,
-  ScrollView,
-  TextInput,
+  Field,
+  Button,
+  Group,
+  Notice,
+  EmptyState,
   TouchableOpacity,
-  ActivityIndicator,
-  Alert,
-  Switch,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import api from '../../services/api';
-import { colors } from '../../theme/theme';
+  useAccessibility,
+} from '../../components/ui';
+import Icon from '../../components/ui/Icon';
 import { useAuthStore } from '../../store/useAuthStore';
+import { colors, typography, radii } from '../../theme/theme';
+import api from '../../services/api';
 
 export default function AddAddressScreen({ navigation, route }) {
   const userId = useAuthStore((state) => state.user?.id);
   const existing = route?.params?.address;
-  const [fullName, setFullName] = useState(existing?.fullName || '');
-  const [phone, setPhone] = useState(existing?.phone || '');
-  const [street, setStreet] = useState(existing?.streetAddress || '');
-  const [apartment, setApartment] = useState('');
-  const [city, setCity] = useState(existing?.city || '');
-  const [state, setState] = useState(existing?.state || '');
-  const [postalCode, setPostalCode] = useState(existing?.postalCode || '');
-  const [country, setCountry] = useState(existing?.country || 'India');
-  const [isDefault, setIsDefault] = useState(existing?.isDefault ?? false);
-  const [addressType, setAddressType] = useState(existing?.label || 'HOME');
-  const [loading, setLoading] = useState(false);
+  const { highContrast } = useAccessibility();
 
-  const handleSave = async () => {
-    if (
-      !fullName.trim() ||
-      !phone.trim() ||
-      !street.trim() ||
-      !city.trim() ||
-      !state.trim() ||
-      !country.trim() ||
-      !postalCode.trim()
-    ) {
-      Alert.alert('Missing Fields', 'Please complete all required address fields.');
-      return;
-    }
+  const [form, setForm] = useState({
+    fullName: existing?.fullName || '',
+    phone: existing?.phone || '',
+    streetAddress: existing?.streetAddress || '',
+    apartment: '',
+    city: existing?.city || '',
+    state: existing?.state || '',
+    postalCode: existing?.postalCode || '',
+    country: existing?.country || 'India',
+    label: existing?.label || 'HOME',
+    isDefault: existing?.isDefault || false,
+  });
 
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+
+  const update = (key, value) =>
+    setForm((current) => ({ ...current, [key]: value }));
+
+  const required = [
+    'fullName',
+    'phone',
+    'streetAddress',
+    'city',
+    'state',
+    'postalCode',
+    'country',
+  ];
+
+  const validPin = /^\d{6}$/.test(form.postalCode.trim());
+  const validPhone = /^\+?[\d\s-]{10,15}$/.test(form.phone.trim());
+  const valid =
+    required.every((key) => String(form[key]).trim().length > 0) &&
+    validPin &&
+    validPhone;
+
+  async function save() {
+    if (busy || !valid) return;
+    setBusy(true);
+    setError('');
     try {
-      if (!userId) throw new Error('Please sign in before saving an address.');
-      setLoading(true);
-      const payload = {
-        fullName: fullName.trim(),
-        phone: phone.trim(),
-        streetAddress: apartment ? `${apartment.trim()}, ${street.trim()}` : street.trim(),
-        city: city.trim(),
-        state: state.trim(),
-        postalCode: postalCode.trim(),
-        country: country.trim(),
-        isDefault,
-        label: addressType,
-      };
-
-      if (existing) await api.put(`/addresses/${existing.id}/user/${userId}`, payload);
-      else await api.post(`/addresses/user/${userId}`, payload);
-
-      Alert.alert('Address Added', 'Your new shipping address has been saved.', [
-        { text: 'OK', onPress: () => navigation.goBack() },
-      ]);
-    } catch (err) {
-      Alert.alert('Error', err.response?.data?.error || err.message || 'Failed to save address.');
+      const payload = Object.fromEntries(
+        Object.entries(form)
+          .filter(([key]) => key !== 'apartment')
+          .map(([key, value]) => [
+            key,
+            typeof value === 'string' ? value.trim() : value,
+          ]),
+      );
+      if (form.apartment.trim()) {
+        payload.streetAddress =
+          form.apartment.trim() + ', ' + payload.streetAddress;
+      }
+      if (existing) {
+        await api.put('/addresses/' + existing.id + '/user/' + userId, payload);
+      } else {
+        await api.post('/addresses/user/' + userId, payload);
+      }
+      setSaved(true);
+    } catch (failure) {
+      setError(
+        failure.response?.data?.error ||
+          failure.response?.data?.message ||
+          'Unable to save your address. Please review your details and retry.',
+      );
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
+  }
+
+  const labelIcons = {
+    HOME: 'home-outline',
+    WORK: 'briefcase-outline',
+    OTHER: 'location-outline',
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={24} color={colors['forest-green']} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Add New Address</Text>
-        <View style={{ width: 32 }} />
-      </View>
+    <Screen
+      navigation={navigation}
+      title={existing ? 'Edit address' : 'Add delivery address'}
+      subtitle="Where should your authentic handmade pieces arrive?"
+      keyboard
+      footer={
+        userId &&
+        !saved && (
+          <Button busy={busy} disabled={!valid || busy} onPress={save}>
+            {existing ? 'Save address updates' : 'Save delivery address'}
+          </Button>
+        )
+      }
+    >
+      <Notice error>{error}</Notice>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {/* Address Type Selector */}
-        <View style={styles.typeRow}>
-          {['HOME', 'WORK', 'OTHER'].map((t) => (
-            <TouchableOpacity
-              key={t}
-              style={[styles.typeChip, addressType === t && styles.typeChipActive]}
-              onPress={() => setAddressType(t)}
-            >
-              <Ionicons
-                name={t === 'HOME' ? 'home' : t === 'WORK' ? 'briefcase' : 'location'}
-                size={16}
-                color={addressType === t ? '#ffffff' : colors.outline}
-              />
-              <Text style={[styles.typeText, addressType === t && styles.typeTextActive]}>{t}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+      {!userId ? (
+        <EmptyState
+          icon="location-outline"
+          title="Sign in to save addresses"
+          message="Keep your delivery destinations ready for seamless 1-tap checkout."
+          action="Sign in"
+          onAction={() => navigation.navigate('Login')}
+        />
+      ) : saved ? (
+        <EmptyState
+          icon="checkmark-circle-outline"
+          title="Address saved"
+          message="Your delivery destination is updated and ready for your orders."
+          action="Done"
+          onAction={() => navigation.goBack()}
+        />
+      ) : (
+        <View style={styles.formContainer}>
+          {/* Address Type Selector */}
+          <View style={{ gap: 8 }}>
+            <Text style={typography.labelMd}>Address type</Text>
+            <View style={styles.labelRow}>
+              {['HOME', 'WORK', 'OTHER'].map((label) => {
+                const isSelected = form.label === label;
+                return (
+                  <TouchableOpacity
+                    key={label}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: isSelected }}
+                    onPress={() => update('label', label)}
+                    style={[
+                      styles.labelChip,
+                      isSelected && styles.labelChipActive,
+                      highContrast && styles.contrastBorder,
+                    ]}
+                  >
+                    <Icon
+                      name={labelIcons[label]}
+                      size={18}
+                      color={isSelected ? '#fff' : colors.primary}
+                    />
+                    <Text
+                      style={[
+                        styles.labelText,
+                        isSelected && styles.labelTextActive,
+                      ]}
+                    >
+                      {label[0] + label.slice(1).toLowerCase()}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
 
-        {/* Contact Information */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Recipient Details</Text>
-
-          <Text style={styles.label}>Full Name *</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="e.g. Priya Sharma"
-            value={fullName}
-            onChangeText={setFullName}
+          {/* Contact Details */}
+          <Field
+            label="Full name"
+            placeholder="Recipient's name"
+            autoComplete="name"
+            textContentType="name"
+            value={form.fullName}
+            onChangeText={(v) => update('fullName', v)}
+            editable={!busy}
           />
 
-          <Text style={styles.label}>Mobile Number *</Text>
-          <TextInput
-            style={styles.input}
+          <Field
+            label="Phone number"
+            hint="For delivery coordination and OTP verification."
             placeholder="10-digit mobile number"
             keyboardType="phone-pad"
-            value={phone}
-            onChangeText={setPhone}
-          />
-        </View>
-
-        {/* Address Fields */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Address Coordinates</Text>
-
-          <Text style={styles.label}>Flat, House No., Building *</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="e.g. B-402, Green Glen Heights"
-            value={apartment}
-            onChangeText={setApartment}
+            autoComplete="tel"
+            textContentType="telephoneNumber"
+            maxLength={15}
+            value={form.phone}
+            onChangeText={(v) => update('phone', v)}
+            editable={!busy}
+            error={
+              form.phone && !validPhone
+                ? 'Enter a valid 10-digit phone number'
+                : undefined
+            }
           />
 
-          <Text style={styles.label}>Area, Street, Sector, Village *</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="e.g. 14th Main Road, Bellandur"
-            value={street}
-            onChangeText={setStreet}
+          {/* Location Details */}
+          <Field
+            label="Flat, house no., building, apartment (optional)"
+            placeholder="e.g. Flat 402, Lotus Residency"
+            value={form.apartment}
+            onChangeText={(v) => update('apartment', v)}
+            editable={!busy}
           />
 
-          <View style={styles.row}>
-            <View style={styles.halfCol}>
-              <Text style={styles.label}>City *</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Bengaluru"
-                value={city}
-                onChangeText={setCity}
+          <Field
+            label="Street address & landmark"
+            placeholder="Street name, area, colony, or nearest landmark"
+            multiline
+            numberOfLines={2}
+            autoComplete="street-address"
+            value={form.streetAddress}
+            onChangeText={(v) => update('streetAddress', v)}
+            editable={!busy}
+          />
+
+          {/* City & PIN Code Grid */}
+          <View style={styles.twoColumnRow}>
+            <View style={{ flex: 1 }}>
+              <Field
+                label="City"
+                placeholder="City / Town"
+                value={form.city}
+                onChangeText={(v) => update('city', v)}
+                editable={!busy}
               />
             </View>
-            <View style={styles.halfCol}>
-              <Text style={styles.label}>PIN Code *</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="560103"
-                keyboardType="numeric"
-                value={postalCode}
-                onChangeText={setPostalCode}
+            <View style={{ flex: 1 }}>
+              <Field
+                label="PIN code"
+                placeholder="6 digits"
+                keyboardType="number-pad"
+                maxLength={6}
+                value={form.postalCode}
+                onChangeText={(v) => update('postalCode', v)}
+                editable={!busy}
+                error={
+                  form.postalCode && !validPin
+                    ? 'Enter 6-digit PIN'
+                    : undefined
+                }
               />
             </View>
           </View>
 
-          <View style={styles.row}>
-            <View style={styles.halfCol}>
-              <Text style={styles.label}>State</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Karnataka"
-                value={state}
-                onChangeText={setState}
+          <View style={styles.twoColumnRow}>
+            <View style={{ flex: 1 }}>
+              <Field
+                label="State"
+                placeholder="State / Union Territory"
+                value={form.state}
+                onChangeText={(v) => update('state', v)}
+                editable={!busy}
               />
             </View>
-            <View style={styles.halfCol}>
-              <Text style={styles.label}>Country</Text>
-              <TextInput style={styles.input} value={country} onChangeText={setCountry} />
+            <View style={{ flex: 1 }}>
+              <Field
+                label="Country"
+                value={form.country}
+                onChangeText={(v) => update('country', v)}
+                editable={!busy}
+              />
             </View>
           </View>
-        </View>
 
-        {/* Default toggle */}
-        <View style={styles.defaultRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.defaultTitle}>Set as Default Shipping Address</Text>
-            <Text style={styles.defaultSub}>
-              Use this address by default for all marketplace orders
-            </Text>
-          </View>
-          <Switch
-            value={isDefault}
-            onValueChange={setIsDefault}
-            trackColor={{ false: '#ccc', true: colors['forest-green'] }}
-          />
+          {/* Default Shipping Switch */}
+          <Group style={styles.switchGroup}>
+            <View style={styles.switchRow}>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text style={typography.labelMd}>Set as default delivery address</Text>
+                <Text style={styles.switchSubtext}>
+                  Automatically select this address for your future orders.
+                </Text>
+              </View>
+              <Switch
+                accessibilityLabel="Set as default shipping address"
+                value={form.isDefault}
+                onValueChange={(val) => update('isDefault', val)}
+                trackColor={{ false: '#D9DDD6', true: colors.primary }}
+              />
+            </View>
+          </Group>
         </View>
-
-        <TouchableOpacity style={styles.saveBtn} onPress={handleSave} disabled={loading}>
-          {loading ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.saveBtnText}>Save Delivery Address</Text>
-          )}
-        </TouchableOpacity>
-      </ScrollView>
-    </SafeAreaView>
+      )}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors['surface-variant'],
+  formContainer: {
+    gap: 16,
   },
-  backBtn: { padding: 4 },
-  headerTitle: { fontSize: 18, fontWeight: '700', color: colors['forest-green'] },
-  scroll: { padding: 16, paddingBottom: 40 },
-  typeRow: { flexDirection: 'row', gap: 10, marginBottom: 16 },
-  typeChip: {
+  labelRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  labelChip: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    backgroundColor: colors['surface-container'],
-    paddingVertical: 10,
-    borderRadius: 8,
-  },
-  typeChipActive: { backgroundColor: colors['forest-green'] },
-  typeText: { fontSize: 12, fontWeight: '700', color: colors.outline },
-  typeTextActive: { color: '#ffffff' },
-  section: {
-    backgroundColor: colors['surface-container-lowest'],
-    borderRadius: 12,
-    padding: 16,
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: radii.small,
+    backgroundColor: '#fff',
     borderWidth: 1,
-    borderColor: colors['surface-variant'],
-    marginBottom: 16,
+    borderColor: colors.separator,
   },
-  sectionTitle: { fontSize: 15, fontWeight: '700', color: colors.charcoal, marginBottom: 12 },
-  label: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors['on-surface-variant'],
-    marginBottom: 6,
-    marginTop: 8,
+  labelChipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
-  input: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors['surface-variant'],
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: colors.charcoal,
+  contrastBorder: {
+    borderWidth: 2,
+    borderColor: colors.charcoal,
   },
-  row: { flexDirection: 'row', gap: 12 },
-  halfCol: { flex: 1 },
-  defaultRow: {
+  labelText: {
+    ...typography.labelMd,
+    color: colors.primary,
+  },
+  labelTextActive: {
+    color: '#fff',
+  },
+  twoColumnRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  switchGroup: {
+    padding: 18,
+    marginTop: 4,
+  },
+  switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors['surface-container-lowest'],
-    borderRadius: 12,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: colors['surface-variant'],
-    marginBottom: 20,
+    justifyContent: 'space-between',
+    gap: 16,
   },
-  defaultTitle: { fontSize: 14, fontWeight: '700', color: colors.charcoal },
-  defaultSub: { fontSize: 11, color: colors.outline, marginTop: 2 },
-  saveBtn: {
-    backgroundColor: colors['forest-green'],
-    borderRadius: 8,
-    paddingVertical: 14,
-    alignItems: 'center',
+  switchSubtext: {
+    ...typography.bodySm,
+    color: colors.outline,
+    lineHeight: 18,
   },
-  saveBtnText: { color: '#ffffff', fontSize: 15, fontWeight: '700' },
 });

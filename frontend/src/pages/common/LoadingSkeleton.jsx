@@ -1,22 +1,30 @@
-import React from 'react';
+import React from "react";
 
 const LoadingSkeleton = () => {
   return (
-    <div className="min-h-screen bg-[#faf8f5] font-body-md text-on-surface flex flex-col justify-between pt-20 animate-pulse">
+    <div
+      role="status"
+      aria-busy="true"
+      className="min-h-[60vh] bg-[#faf8f5] font-body-md text-on-surface flex flex-col justify-between animate-pulse"
+    >
       {/* Main Skeleton Feed */}
       <main className="flex-1 max-w-6xl w-full mx-auto p-6 md:p-12 space-y-12">
+        <h1 className="sr-only">Loading the collection</h1>
         {/* Top Hero Banner Skeleton */}
         <div className="w-full h-80 rounded-3xl bg-surface-container-high/60 flex items-center justify-center">
           <div className="space-y-3 text-center">
             <div className="w-64 h-8 bg-surface-container-highest rounded-xl mx-auto" />
-            <div className="w-96 h-4 bg-surface-container-highest/60 rounded-lg mx-auto" />
+            <div className="w-64 max-w-full h-4 bg-surface-container-highest/60 rounded-lg mx-auto" />
           </div>
         </div>
 
         {/* Category Pills Skeleton */}
         <div className="flex justify-center gap-3">
           {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="w-24 h-9 rounded-full bg-surface-container-high/50" />
+            <div
+              key={i}
+              className="w-24 h-9 rounded-full bg-surface-container-high/50"
+            />
           ))}
         </div>
 

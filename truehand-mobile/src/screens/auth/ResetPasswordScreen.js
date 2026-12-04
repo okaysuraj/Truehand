@@ -1,156 +1,129 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
-  TextInput,
-  TouchableOpacity,
-  ActivityIndicator,
-  Alert,
-} from 'react-native';
-import api from '../../services/api';
+import React, { useRef, useState } from 'react';
+import { View, Keyboard, TouchableWithoutFeedback } from 'react-native';
+import { Screen, Field, Button, Notice, EmptyState } from '../../components/ui';
 import { authService } from '../../services/authService';
 
-const ResetPasswordScreen = ({ navigation }) => {
-  const [token, setToken] = useState('');
+export default function ResetPasswordScreen({ navigation, route }) {
+  const [token, setToken] = useState(
+    route?.params?.oobCode || route?.params?.token || '',
+  );
   const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleReset = async () => {
-    if (!token || !password) return;
-    setLoading(true);
-    try {
-      await authService.resetPassword({ token, password });
-      Alert.alert('Success', 'Password successfully reset!', [
-        { text: 'OK', onPress: () => navigation.navigate('Login') },
-      ]);
-    } catch (err) {
-      Alert.alert('Error', err.response?.data || 'Failed to reset password. Token may be invalid.');
-    } finally {
-      setLoading(false);
+  const passwordRef = useRef(null);
+  const confirmRef = useRef(null);
+
+  async function reset() {
+    Keyboard.dismiss();
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
     }
-  };
+    setBusy(true);
+    setError('');
+    try {
+      await authService.resetPassword({ token: token.trim(), password });
+      setSaved(true);
+    } catch (failure) {
+      setError(
+        failure.message ||
+          'This recovery code could not be used. Request a new reset link.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
-        <Text style={styles.title}>Reset Password</Text>
-        <Text style={styles.subtitle}>Enter your reset token and new password.</Text>
-
-        <View style={styles.inputContainer}>
-          <Text style={styles.label}>Reset Token</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Paste token here"
-            value={token}
-            onChangeText={setToken}
-            autoCapitalize="none"
-          />
-        </View>
-
-        <View style={styles.inputContainer}>
-          <Text style={styles.label}>New Password</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="••••••••"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-          />
-        </View>
-
-        <TouchableOpacity
-          style={[styles.button, loading && styles.buttonDisabled]}
-          onPress={handleReset}
-          disabled={loading || !token || !password}
-        >
-          {loading ? (
-            <ActivityIndicator color="#FFFFFF" />
+    <Screen
+      navigation={navigation}
+      title="Your new password."
+      subtitle="Choose a password to keep your account secure."
+      keyboard
+      contentStyle={{ gap: 20 }}
+    >
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+        <View style={{ gap: 20 }}>
+          <Notice error>{error}</Notice>
+          {saved ? (
+            <EmptyState
+              icon="checkmark-circle-outline"
+              title="You’re all set"
+              message="Your new password is ready to use."
+              action="Sign in"
+              onAction={() => navigation.navigate('Login')}
+            />
           ) : (
-            <Text style={styles.buttonText}>Reset Password</Text>
+            <>
+              <Field
+                label="Recovery code"
+                placeholder="Code from your recovery link"
+                value={token}
+                onChangeText={(val) => {
+                  setToken(val);
+                  if (error) setError('');
+                }}
+                autoCapitalize="none"
+                autoCorrect={false}
+                returnKeyType="next"
+                onSubmitEditing={() => passwordRef.current?.focus()}
+              />
+              <Field
+                ref={passwordRef}
+                label="New password"
+                placeholder="At least 8 characters"
+                hint="Use at least 8 characters."
+                value={password}
+                onChangeText={(val) => {
+                  setPassword(val);
+                  if (error) setError('');
+                }}
+                secureTextEntry
+                autoCapitalize="none"
+                autoComplete="new-password"
+                textContentType="newPassword"
+                returnKeyType="next"
+                onSubmitEditing={() => confirmRef.current?.focus()}
+              />
+              <Field
+                ref={confirmRef}
+                label="Confirm new password"
+                placeholder="Re-enter your new password"
+                value={confirmPassword}
+                onChangeText={(val) => {
+                  setConfirmPassword(val);
+                  if (error) setError('');
+                }}
+                secureTextEntry
+                autoCapitalize="none"
+                autoComplete="new-password"
+                textContentType="newPassword"
+                returnKeyType="done"
+                onSubmitEditing={reset}
+              />
+              <View style={{ gap: 12, marginTop: 4 }}>
+                <Button
+                  busy={busy}
+                  disabled={!token.trim() || password.length < 8 || !confirmPassword}
+                  onPress={reset}
+                >
+                  Save new password
+                </Button>
+                <Button
+                  variant="plain"
+                  onPress={() => navigation.navigate('ForgotPassword')}
+                  style={{ minHeight: 44, justifyContent: 'center' }}
+                >
+                  Request a new reset link
+                </Button>
+              </View>
+            </>
           )}
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.backLink} onPress={() => navigation.navigate('Login')}>
-          <Text style={styles.backLinkText}>Back to Login</Text>
-        </TouchableOpacity>
-      </View>
-    </SafeAreaView>
+        </View>
+      </TouchableWithoutFeedback>
+    </Screen>
   );
-};
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FBFDF9',
-  },
-  content: {
-    flex: 1,
-    padding: 24,
-    justifyContent: 'center',
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#1A1C19',
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#424940',
-    marginBottom: 32,
-    textAlign: 'center',
-  },
-  inputContainer: {
-    marginBottom: 20,
-  },
-  label: {
-    fontSize: 14,
-    color: '#1A1C19',
-    marginBottom: 8,
-    fontWeight: '600',
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#E2E3DD',
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: '#1A1C19',
-    backgroundColor: '#FFFFFF',
-  },
-  button: {
-    backgroundColor: '#2E6C36',
-    padding: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    marginTop: 12,
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  buttonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  backLink: {
-    marginTop: 24,
-    alignItems: 'center',
-  },
-  backLinkText: {
-    color: '#2E6C36',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-});
-
-export default ResetPasswordScreen;
+}

@@ -1,138 +1,183 @@
-import React from 'react';
-import { ScrollView, Text, TouchableOpacity, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useState } from 'react';
+import { View, StyleSheet } from 'react-native';
+import {
+  Screen,
+  Text,
+  Field,
+  Button,
+  Group,
+  Row,
+  Section,
+  Notice,
+  EmptyState,
+  useAccessibility,
+} from '../../components/ui';
+import { LoadingState, StatusPill } from '../../components/ui/Feedback';
+import Sheet from '../../components/ui/Sheet';
+import Icon from '../../components/ui/Icon';
 import useAccountRecords from '../../hooks/useAccountRecords';
-import { useAuthStore } from '../../store/useAuthStore';
 import api from '../../services/api';
-import { colors } from '../../theme/theme';
-function Frame({ navigation, title, children }) {
-  return (
-    <SafeAreaView
-      style={{
-        flex: 1,
-        backgroundColor: colors['surface-linen'],
-      }}
-    >
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          padding: 24,
-          gap: 20,
-        }}
-      >
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Text>Back</Text>
-        </TouchableOpacity>
-        <Text
-          style={{
-            fontSize: 32,
-            color: colors['forest-green'],
-          }}
-        >
-          {title}
-        </Text>
-        {children}
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
-function Failure({ error, reload }) {
-  return error ? (
-    <View>
-      <Text accessibilityRole="alert">{error}</Text>
-      <TouchableOpacity onPress={reload}>
-        <Text>Retry</Text>
-      </TouchableOpacity>
-    </View>
-  ) : null;
-}
+import { useAuthStore } from '../../store/useAuthStore';
+import { typography, colors, radii } from '../../theme/theme';
+import { formatValue } from '../../../../shared/feature-contract';
+
 export default function MySupportRequestsScreen({ navigation }) {
-  const { user, data, error, reload } = useAccountRecords(['/support']);
-  const [subject, setSubject] = React.useState('');
-  const [description, setDescription] = React.useState('');
-  const [busy, setBusy] = React.useState(false);
-  const [writeError, setWriteError] = React.useState('');
-  const submit = async () => {
+  const user = useAuthStore((state) => state.user);
+  const { data, error, reload } = useAccountRecords(['/support']);
+  const { highContrast } = useAccessibility();
+
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [subject, setSubject] = useState('');
+  const [description, setDescription] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const tickets = data?.[0] || [];
+  const valid = subject.trim() && description.trim();
+
+  async function submit() {
+    if (busy || !valid) return;
     setBusy(true);
-    setWriteError('');
+    setFormError('');
     try {
       await api.post('/support', {
-        subject,
-        description,
+        subject: subject.trim(),
+        description: description.trim(),
         type: 'GENERAL',
       });
       setSubject('');
       setDescription('');
+      setSheetOpen(false);
+      setNotice('Support request created. We will get back to you shortly.');
       reload();
     } catch (failure) {
-      setWriteError(
+      setFormError(
         failure.response?.data?.error ||
           failure.response?.data?.message ||
-          'Unable to create request.',
+          'Unable to submit your support request. Please try again.',
       );
     } finally {
       setBusy(false);
     }
-  };
+  }
+
   return (
-    <Frame navigation={navigation} title="Support requests">
-      <Failure error={error || writeError} reload={reload} />
-      {!user ? (
-        <Text>Sign in to contact support.</Text>
-      ) : (
-        <>
-          <Text>Subject</Text>
-          <TextInput
-            style={{
-              borderWidth: 1,
-              padding: 12,
+    <Screen
+      navigation={navigation}
+      title="Support requests"
+      subtitle="Help, order inquiries, and artisan assistance."
+      onRefresh={user ? reload : undefined}
+      refreshing={!!user && !data && !error}
+      footer={
+        user && (
+          <Button
+            icon="add-circle-outline"
+            onPress={() => {
+              setSubject('');
+              setDescription('');
+              setFormError('');
+              setSheetOpen(true);
             }}
+          >
+            Create new ticket
+          </Button>
+        )
+      }
+    >
+      <Notice error onRetry={reload}>
+        {error}
+      </Notice>
+      <Notice>{notice}</Notice>
+
+      {!user ? (
+        <EmptyState
+          icon="help-circle-outline"
+          title="Sign in to reach support"
+          message="Sign in to view your open inquiries or contact our artisan concierge team."
+          action="Sign in"
+          onAction={() => navigation.navigate('Login')}
+        />
+      ) : !data && !error ? (
+        <LoadingState label="Loading your support history…" />
+      ) : tickets.length === 0 ? (
+        <EmptyState
+          icon="chatbubbles-outline"
+          title="No open support requests"
+          message="Need assistance with an order, craft question, or delivery? We're here to help."
+          action="Ask a question"
+          onAction={() => {
+            setSubject('');
+            setDescription('');
+            setFormError('');
+            setSheetOpen(true);
+          }}
+        />
+      ) : (
+        <Section title="Your tickets">
+          <Group>
+            {tickets.map((ticket, index) => (
+              <Row
+                key={ticket.id || index}
+                icon="chatbubble-ellipses-outline"
+                title={ticket.subject}
+                subtitle={`${ticket.requestId || `#${ticket.id}`} · Updated ${ticket.lastUpdate ? formatValue(ticket.lastUpdate, 'date') : 'Recently'}`}
+                last={index === tickets.length - 1}
+                trailing={<StatusPill value={ticket.status || 'OPEN'} />}
+                onPress={() =>
+                  navigation.navigate('SupportRequestDetailScreen', {
+                    ticketId: ticket.id,
+                    id: ticket.id,
+                  })
+                }
+              />
+            ))}
+          </Group>
+        </Section>
+      )}
+
+      {/* New Support Ticket Sheet */}
+      <Sheet
+        visible={sheetOpen}
+        title="Contact support"
+        onClose={() => {
+          if (!busy) setSheetOpen(false);
+        }}
+        scroll
+      >
+        <Notice error>{formError}</Notice>
+
+        <View style={{ gap: 16 }}>
+          <Field
+            label="Subject"
+            placeholder="Brief summary of your question"
             maxLength={255}
             value={subject}
             onChangeText={setSubject}
+            editable={!busy}
           />
-          <Text>Description</Text>
-          <TextInput
+
+          <Field
+            label="Description"
+            hint="Please include any order numbers, artisan names, or specific details."
+            placeholder="Explain what happened or what you need help with…"
             multiline
-            style={{
-              borderWidth: 1,
-              padding: 12,
-              minHeight: 100,
-            }}
+            numberOfLines={4}
             value={description}
             onChangeText={setDescription}
+            editable={!busy}
           />
-          <TouchableOpacity
-            disabled={busy || !subject.trim() || !description.trim()}
+
+          <Button
+            busy={busy}
+            disabled={!valid || busy}
             onPress={submit}
+            style={{ marginTop: 8 }}
           >
-            <Text>{busy ? 'Submitting...' : 'Create request'}</Text>
-          </TouchableOpacity>
-          {!data && !error && <Text>Loading requests...</Text>}
-          {data && !data[0].length && <Text>No support requests yet.</Text>}
-          {data?.[0].map((ticket) => (
-            <TouchableOpacity
-              key={ticket.id}
-              style={{
-                borderBottomWidth: 1,
-                paddingVertical: 16,
-                gap: 8,
-              }}
-              onPress={() =>
-                navigation.navigate('SupportRequestDetailScreen', {
-                  ticketId: ticket.id,
-                })
-              }
-            >
-              <Text>{ticket.subject}</Text>
-              <Text>{ticket.requestId}</Text>
-              <Text>
-                {ticket.status} | Updated {ticket.lastUpdate}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </>
-      )}
-    </Frame>
+            Submit support request
+          </Button>
+        </View>
+      </Sheet>
+    </Screen>
   );
 }

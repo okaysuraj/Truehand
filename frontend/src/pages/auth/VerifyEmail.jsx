@@ -1,27 +1,38 @@
-import React, { useEffect, useState } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
-import { useAuth } from '../../context/AuthProvider';
+import React, { useEffect, useRef, useState } from "react";
+import { useSearchParams, Link } from "react-router-dom";
+import { useAuth } from "../../context/AuthProvider";
 
 const VerifyEmail = () => {
   const [searchParams] = useSearchParams();
   const { verifyEmail } = useAuth();
-  const [status, setStatus] = useState('Verifying your email...');
+  const [status, setStatus] = useState("Verifying your email...");
   const [error, setError] = useState(null);
+  const request = useRef(null);
+  const token = searchParams.get("oobCode") || searchParams.get("token");
 
   useEffect(() => {
-    const token = searchParams.get('oobCode') || searchParams.get('token');
     if (!token) {
-      setStatus('Open the verification link sent to your email, then sign in.');
+      setStatus("Open the verification link sent to your email, then sign in.");
       return;
     }
 
-    verifyEmail(token)
-      .then(() => setStatus('Email verified successfully. You can now sign in.'))
+    let active = true;
+    if (request.current?.token !== token)
+      request.current = { token, promise: verifyEmail(token) };
+    request.current.promise
+      .then(() => {
+        if (active)
+          setStatus("Email verified successfully. You can now sign in.");
+      })
       .catch((err) => {
-        setStatus('Verification failed.');
-        setError(err?.response?.data || 'Unable to verify email.');
+        if (!active) return;
+        setStatus("Verification failed.");
+        setError(err?.message || "Unable to verify email.");
       });
-  }, [searchParams, verifyEmail]);
+    return () => {
+      active = false;
+    };
+  }, [token, verifyEmail]);
 
   return (
     <main className="flex-grow flex items-center justify-center pt-24 px-margin-mobile md:px-margin-desktop min-h-screen relative bg-surface-linen text-on-surface">
@@ -29,13 +40,22 @@ const VerifyEmail = () => {
         {/* Header Section */}
         <div className="space-y-stack-sm bg-surface-container-lowest p-12 rounded-lg shadow-[0_8px_30px_rgb(22,52,40,0.04)]">
           <h1 className="font-headline-lg text-headline-lg text-forest-green mb-4">
-            Email Verification
+            {token ? "Email verification" : "Check your inbox"}
           </h1>
 
           <div className="mb-8">
             {error ? (
-              <span className="material-symbols-outlined text-error-red text-6xl mb-4">error</span>
-            ) : status === 'Verifying your email...' ? (
+              <span className="material-symbols-outlined text-error-red text-6xl mb-4">
+                error
+              </span>
+            ) : !token ? (
+              <span
+                className="material-symbols-outlined text-forest-green text-6xl mb-4"
+                aria-hidden="true"
+              >
+                mark_email_unread
+              </span>
+            ) : status === "Verifying your email..." ? (
               <span className="material-symbols-outlined text-forest-green text-6xl animate-spin mb-4">
                 progress_activity
               </span>
@@ -45,8 +65,17 @@ const VerifyEmail = () => {
               </span>
             )}
 
-            <p className="font-body-md text-on-surface-variant text-lg">{status}</p>
-            {error && <p className="text-error-red mt-2">{String(error)}</p>}
+            <p
+              role="status"
+              className="font-body-md text-on-surface-variant text-lg"
+            >
+              {status}
+            </p>
+            {error && (
+              <p role="alert" className="text-error-red mt-2">
+                {String(error)}
+              </p>
+            )}
           </div>
 
           <div className="pt-stack-md flex flex-col gap-4">

@@ -202,6 +202,7 @@ const Checkout = () => {
             </div>
             <div className="bg-surface border border-surface-container p-stack-lg rounded-sm">
               <textarea
+                aria-label="Selected delivery address"
                 rows="3"
                 value={address}
                 readOnly
@@ -218,6 +219,7 @@ const Checkout = () => {
                     Or select a saved address:
                   </p>
                   <select
+                    aria-label="Choose a saved delivery address"
                     value={addressId || ''}
                     onChange={(e) => {
                       const addr = addresses.find((a) => a.id === parseInt(e.target.value));
@@ -286,6 +288,7 @@ const Checkout = () => {
                 <div className="relative">
                   <input
                     type="checkbox"
+                    aria-label="This order is a gift"
                     className="sr-only"
                     checked={isGift}
                     onChange={() => setIsGift(!isGift)}
