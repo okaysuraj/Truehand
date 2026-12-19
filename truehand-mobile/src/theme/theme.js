@@ -1,6 +1,3 @@
-import { Platform } from 'react-native';
-
-const system = Platform.select({ ios: 'System', default: 'sans-serif' });
 export const colors = {
   'on-error': '#ffffff',
   'surface-container-lowest': '#ffffff',
@@ -38,9 +35,9 @@ export const colors = {
   'on-secondary-container': '#772f14',
   terracotta: '#97472a',
   'surface-dim': '#dcd9d8',
-  'surface-linen': '#F5F5F2',
+  'surface-linen': '#fcf9f8',
   'inverse-surface': '#303030',
-  background: '#F5F5F2',
+  background: '#fcf9f8',
   'tertiary-fixed-dim': '#c8c6c2',
   'tertiary-container': '#2f2f2c',
   'on-surface-variant': '#424844',
@@ -60,87 +57,86 @@ export const colors = {
   scrim: 'rgba(15,29,21,0.32)',
 };
 
+export const fonts = {
+  serifRegular: 'EBGaramond_400Regular',
+  serifMedium: 'EBGaramond_500Medium',
+  serifSemiBold: 'EBGaramond_600SemiBold',
+  serifBold: 'EBGaramond_700Bold',
+  sansRegular: 'HankenGrotesk_400Regular',
+  sansMedium: 'HankenGrotesk_500Medium',
+  sansSemiBold: 'HankenGrotesk_600SemiBold',
+  sansBold: 'HankenGrotesk_700Bold',
+};
+
 export const typography = {
   displayMd: {
-    fontFamily: system,
-    fontSize: 34,
-    lineHeight: 40,
-    fontWeight: '700',
-    letterSpacing: -1.1,
+    fontFamily: fonts.serifMedium,
+    fontSize: 36,
+    lineHeight: 42,
+    letterSpacing: -0.6,
   },
   headlineSm: {
-    fontFamily: system,
-    fontSize: 20,
-    lineHeight: 26,
-    fontWeight: '600',
-    letterSpacing: -0.3,
-  },
-  bodySm: {
-    fontFamily: system,
-    fontSize: 15,
-    lineHeight: 21,
-    fontWeight: '400',
-  },
-  displayLg: {
-    fontFamily: system,
-    fontSize: 40,
-    lineHeight: 44,
-    fontWeight: '700',
-    letterSpacing: -1.4,
-  },
-  headlineLg: {
-    fontFamily: system,
-    fontSize: 34,
-    lineHeight: 40,
-    fontWeight: '700',
-    letterSpacing: -1.1,
-  },
-  headlineLgMobile: {
-    fontFamily: system,
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '700',
-    letterSpacing: -0.7,
-  },
-  headlineMd: {
-    fontFamily: system,
+    fontFamily: fonts.serifMedium,
     fontSize: 22,
     lineHeight: 28,
-    fontWeight: '600',
-    letterSpacing: -0.4,
-  },
-  bodyLg: {
-    fontFamily: system,
-    fontSize: 19,
-    lineHeight: 27,
-    fontWeight: '400',
-  },
-  bodyMd: {
-    fontFamily: system,
-    fontSize: 17,
-    lineHeight: 24,
-    fontWeight: '400',
     letterSpacing: -0.2,
   },
-  labelMd: {
-    fontFamily: system,
-    fontSize: 16,
+  bodySm: {
+    fontFamily: fonts.sansRegular,
+    fontSize: 15,
     lineHeight: 22,
-    fontWeight: '600',
-    letterSpacing: -0.15,
+  },
+  displayLg: {
+    fontFamily: fonts.serifMedium,
+    fontSize: 44,
+    lineHeight: 48,
+    letterSpacing: -0.9,
+  },
+  headlineLg: {
+    fontFamily: fonts.serifMedium,
+    fontSize: 32,
+    lineHeight: 38,
+    letterSpacing: -0.5,
+  },
+  headlineLgMobile: {
+    fontFamily: fonts.serifMedium,
+    fontSize: 28,
+    lineHeight: 34,
+    letterSpacing: -0.4,
+  },
+  headlineMd: {
+    fontFamily: fonts.serifMedium,
+    fontSize: 24,
+    lineHeight: 30,
+    letterSpacing: -0.3,
+  },
+  bodyLg: {
+    fontFamily: fonts.sansRegular,
+    fontSize: 18,
+    lineHeight: 28,
+  },
+  bodyMd: {
+    fontFamily: fonts.sansRegular,
+    fontSize: 16,
+    lineHeight: 25,
+    letterSpacing: -0.1,
+  },
+  labelMd: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 15,
+    lineHeight: 21,
+    letterSpacing: 0.2,
   },
   labelSm: {
-    fontFamily: system,
+    fontFamily: fonts.sansMedium,
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: '500',
-    letterSpacing: 0.1,
+    letterSpacing: 0.2,
   },
   caption: {
-    fontFamily: system,
+    fontFamily: fonts.sansMedium,
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: '500',
     letterSpacing: 0.3,
   },
 };

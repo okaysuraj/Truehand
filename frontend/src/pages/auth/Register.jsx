@@ -180,8 +180,8 @@ const Register = () => {
                 id="password"
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
-                minLength={6}
-                placeholder="••••••••"
+                minLength={8}
+                placeholder="At least 8 characters"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
                 required

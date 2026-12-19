@@ -13,22 +13,24 @@ TrueHand is a full-stack marketplace for authentic handmade goods connecting cus
 
 > **Note on TypeScript & Prisma:** This codebase uses JavaScript/JSX (clients & `shared/`) and Java Spring Data JPA / Hibernate + Flyway (backend). It does **not** use TypeScript or Prisma.
 
-## Web & Mobile Parity Overview
+## Web & Mobile 1:1 Parity Overview
 
-Both clients share the same domain contracts in `shared/` (including all 99 feature definitions in `shared/marketplace-features.json`) and connect directly to the same Spring Boot backend API:
+Both Web and Mobile share the same domain contracts in `shared/` (including all 99 feature definitions in `shared/marketplace-features.json`), connect directly to the same Spring Boot backend API, and enforce **identical features, security flows, UI design palette, and typography (`EB Garamond` + `Hanken Grotesk`)**:
 
-- **Authentication:** Firebase Authentication + `/api/auth/firebase-login` with role-based access (`USER`, `SELLER`, `DELIVERY`, `ADMIN`).
+- **Design System & Typography:** Both platforms use **EB Garamond** for editorial display/headings and **Hanken Grotesk** for body, labels, and controls (`@expo-google-fonts/eb-garamond` + `@expo-google-fonts/hanken-grotesk` loaded on mobile startup alongside Google Fonts on web), paired with the same brand palette (`#163428` forest green, `#2d4b3e` primary container, `#97472a` terracotta, `#fcf9f8` surface linen, `#2f2f2c` charcoal, `#727974` outline).
+- **Authentication & Email Link Verification:** Firebase Authentication + `/api/auth/firebase-login` with role-based access (`USER`, `SELLER`, `DELIVERY`, `ADMIN`). Passwords require at least 8 characters with explicit terms acceptance and show/hide controls. Both web (`/verify-email`) and mobile (`OTPVerification` / deep link `truehand://verify-email` and `https://truehand.app/verify-email`) validate Firebase `oobCode`/`token` email verification links via `applyActionCode`, with a manual link/code paste fallback when needed.
+- **Hardened Seller Onboarding (Signup → Email Verification → 2-Step KYC):** Both web and mobile follow the exact same hardened sequence:
+  1. Prospective artisans register a new `SELLER` account (full name, studio name, email, 8+ char password, Artisan Terms & Privacy consent) via `/seller/signup` (web) or `SellerSignup` (mobile).
+  2. Firebase sends a verification email link; unverified sessions are signed out and blocked until the link is verified through `/verify-email` / `OTPVerification`.
+  3. After signing in with the verified account, artisans complete the 2-step studio verification & payout bank KYC flow (`/seller/kyc` on web, `SellerKYC` / authenticated `SellerSignup` on mobile) with live status retrieval (`GET /api/seller/{id}/kyc`), PAN/GSTIN/IFSC validation, confirmed bank account entry, and encrypted server-side storage (`POST /api/seller/{id}/kyc`).
 - **Shopping:** Discover/Home, catalog search & filters, voice search, image search, categories, artisan profiles, product detail & variants, gallery, reviews, Q&A, wishlist/saved items, cart & save-for-later.
 - **Checkout & Payments:** Saved addresses, promo code quotes, gift order toggle (`specialInstructions`), server-authoritative order creation & pricing, Stripe card checkout (`PaymentIntent` + webhook verification), order success, order detail, resume/cancel unpaid orders.
 - **Fulfillment & Tracking:** Live delivery tracking with polling & GPS broadcasting, handover code delivery via email, proof of delivery, exceptions, and route planning.
-- **Account, Seller & Admin:** Profile, settings, notification preferences/devices, wallet, bank accounts, payouts, support requests & live conversation, seller onboarding/KYC, product editor, bulk CSV import, catalog assistance, tax reports, admin approvals, disputes, fraud, banners, campaigns, and revenue analytics.
+- **Account, Seller & Admin:** Profile, settings, notification preferences/devices, wallet, bank accounts, payouts, support requests & live conversation, product editor, bulk CSV import, catalog assistance, tax reports, admin approvals, disputes, fraud, banners, campaigns, and revenue analytics.
 
-### Known Platform-Specific Differences & Notes
+### Backend Capability Notes (Shared by Both Clients)
 
-- **Typography & navigation chrome:** Web uses EB Garamond + Hanken Grotesk with top navigation; mobile uses native system typography and an iOS frosted tab bar (opaque on Android/reduced transparency) while sharing the core brand palette (`#163428` forest green, `#97472a` terracotta, `#fcf9f8` surface linen).
-- **Seller signup vs. KYC:** Web `/seller/signup` registers a new `SELLER` account; mobile `SellerSignupScreen` handles post-registration 2-step KYC & bank account submission.
-- **Email verification:** Web `/verify-email` verifies Firebase `oobCode`/`token` links; mobile directs users to their email inbox to complete the Firebase verification link.
-- **Saved payment methods:** Not supported on the backend yet; both web and mobile honestly direct users to Stripe card checkout at order time.
+- **Saved payment methods:** Not supported on the backend yet; both web and mobile direct users to Stripe card checkout at order time.
 - **Live tracking transport:** Both clients poll the backend every 10 seconds via `shared/delivery-tracking.js`; the `/ws/tracking` WebSocket endpoint is registered on the server and available for future push-streaming adoption.
 - **SMS notifications:** Disabled server-side (`MarketplaceFeatureService` rejects SMS opt-in); handover codes and notifications use email and push channels.
 

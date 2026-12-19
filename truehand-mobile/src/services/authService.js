@@ -12,6 +12,7 @@ import {
   updateProfile,
   sendPasswordResetEmail,
   confirmPasswordReset,
+  applyActionCode,
 } from 'firebase/auth';
 import { auth } from '../config/firebase';
 
@@ -34,6 +35,10 @@ const mapFirebaseAuthError = (error) => {
     case 'auth/wrong-password':
     case 'auth/invalid-credential':
       return 'Invalid email or password.';
+    case 'auth/invalid-action-code':
+      return 'This verification link is invalid or has already been used.';
+    case 'auth/expired-action-code':
+      return 'This verification link has expired. Request a new verification email.';
     default:
       return error?.message || 'Unable to complete the request.';
   }
@@ -142,6 +147,14 @@ export const authService = {
     try {
       await confirmPasswordReset(auth, oobCode || token, password);
       return { data: { message: 'Password reset completed.' } };
+    } catch (error) {
+      throw new Error(mapFirebaseAuthError(error));
+    }
+  },
+  verifyEmail: async (code) => {
+    try {
+      await applyActionCode(auth, code);
+      return { data: { message: 'Email verified successfully. You can now sign in.' } };
     } catch (error) {
       throw new Error(mapFirebaseAuthError(error));
     }

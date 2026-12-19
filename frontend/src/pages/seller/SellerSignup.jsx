@@ -1,10 +1,13 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { authService } from "../../services/authService";
+import Icon from "../../components/Icon";
 
 const SellerSignup = () => {
   const navigate = useNavigate();
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [form, setForm] = useState({
     fullName: "",
     studioName: "",
@@ -21,18 +24,26 @@ const SellerSignup = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    if (form.password.length < 8) {
+      setError("Password must be at least 8 characters.");
+      return;
+    }
+    if (!acceptedTerms) {
+      setError("Please accept the Artisan Terms and Privacy Policy to continue.");
+      return;
+    }
     setLoading(true);
     try {
-      const parts = form.fullName.split(" ");
+      const parts = form.fullName.trim().split(/\s+/);
       await authService.register({
         firstName: parts[0] || "",
         lastName: parts.slice(1).join(" "),
-        email: form.email,
+        email: form.email.trim(),
         password: form.password,
         role: "SELLER",
-        studioName: form.studioName,
+        studioName: form.studioName.trim(),
       });
-      navigate("/verify-email");
+      navigate(`/verify-email?email=${encodeURIComponent(form.email.trim())}`);
     } catch (err) {
       setError(
         err.response?.data?.error ||
@@ -147,41 +158,63 @@ const SellerSignup = () => {
               >
                 Password
               </label>
-              <input
-                type="password"
-                name="password"
-                id="seller-password"
-                autoComplete="new-password"
-                minLength={6}
-                required
-                value={form.password}
-                onChange={handleChange}
-                placeholder="••••••••"
-                className="w-full bg-surface-container-low border border-outline-variant/40 rounded-xl p-3 text-xs focus:outline-none focus:border-forest-green"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  name="password"
+                  id="seller-password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                  value={form.password}
+                  onChange={handleChange}
+                  placeholder="At least 8 characters"
+                  className="w-full bg-surface-container-low border border-outline-variant/40 rounded-xl p-3 pr-11 text-xs focus:outline-none focus:border-forest-green"
+                />
+                <button
+                  type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword((value) => !value)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-forest-green"
+                >
+                  <Icon name={showPassword ? "eye" : "eyeOff"} size={18} />
+                </button>
+              </div>
+              <p className="text-[11px] text-on-surface-variant">
+                Use at least 8 characters. After signup, verify your email link before submitting studio KYC.
+              </p>
             </div>
+
+            <label className="flex items-start gap-2.5 text-[11px] text-on-surface-variant leading-relaxed cursor-pointer">
+              <input
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+                required
+                className="mt-0.5 h-4 w-4 rounded-sm border-outline-variant text-forest-green focus:ring-forest-green"
+              />
+              <span>
+                I agree to the{" "}
+                <Link className="underline text-forest-green font-semibold" to="/features/terms">
+                  Artisan Terms
+                </Link>{" "}
+                and{" "}
+                <Link className="underline text-forest-green font-semibold" to="/features/privacy">
+                  Privacy Policy
+                </Link>
+                .
+              </span>
+            </label>
 
             <div className="pt-2">
               <button
                 type="submit"
-                disabled={loading}
-                className="w-full py-3.5 bg-forest-green text-white rounded-xl font-label-md text-xs uppercase tracking-widest font-bold hover:opacity-90 transition-all shadow"
+                disabled={loading || !acceptedTerms || form.password.length < 8}
+                className="w-full py-3.5 bg-forest-green text-white rounded-xl font-label-md text-xs uppercase tracking-widest font-bold hover:opacity-90 transition-all shadow disabled:opacity-50"
               >
                 {loading ? "Submitting..." : "Apply to Sell"}
               </button>
             </div>
-
-            <p className="text-[10px] text-center text-on-surface-variant leading-relaxed">
-              By joining, you agree to our{" "}
-              <Link className="underline" to="/features/terms">
-                Artisan Terms
-              </Link>{" "}
-              and{" "}
-              <Link className="underline" to="/features/privacy">
-                Privacy Policy
-              </Link>
-              .
-            </p>
           </form>
 
           <div className="text-center pt-2 border-t border-outline-variant/20 text-xs">

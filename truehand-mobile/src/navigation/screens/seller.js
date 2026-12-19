@@ -16,7 +16,12 @@ export default [
   {
     names: ['SellerSignup', 'SellerSignupScreen'],
     component: SellerSignupScreen,
+  },
+  {
+    names: ['SellerKYC', 'SellerKYCScreen'],
+    component: SellerSignupScreen,
     roles: ['SELLER', 'ADMIN'],
+    props: { kycOnly: true },
   },
   {
     names: ['ProductVariantSelection'],

@@ -38,6 +38,7 @@ export default function SellerDashboard() {
         {[
           ["/seller/orders", "Manage orders"],
           ["/seller/inventory", "Your inventory"],
+          ["/seller/kyc", "Verification & KYC"],
           ["/wallet", "Your wallet"],
           ["/request-payout", "Request a payout"],
         ].map(([to, label]) => (

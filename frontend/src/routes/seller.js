@@ -4,6 +4,7 @@ import { lazy } from "react";
 const SellerDashboard = lazy(() => import("../pages/seller/SellerDashboard"));
 const DigitalWallet = lazy(() => import("../pages/user/DigitalWallet"));
 const SellerSignup = lazy(() => import("../pages/seller/SellerSignup"));
+const SellerKyc = lazy(() => import("../pages/seller/SellerKyc"));
 const CatalogAssistance = lazy(() => import("../components/CatalogAssistance"));
 const ProductImport = lazy(() => import("../components/ProductImport"));
 const RequestPayout = lazy(() => import("../pages/common/RequestPayout"));
@@ -16,7 +17,7 @@ export default [
   },
   {
     paths: ["/seller/kyc"],
-    feature: "seller-verification",
+    component: SellerKyc,
     access: "signedIn",
     roles: ["SELLER", "ADMIN"],
   },
@@ -71,7 +72,7 @@ export default [
   },
   {
     paths: ["/seller/approval-pending", "/approval-pending"],
-    feature: "seller-verification",
+    component: SellerKyc,
     access: "signedIn",
     roles: ["SELLER", "ADMIN"],
   },

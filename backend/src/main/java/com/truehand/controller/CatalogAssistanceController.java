@@ -1,6 +1,7 @@
 package com.truehand.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import com.truehand.security.AccessPolicy;
 import com.truehand.service.MarketplaceFeatureService;
 import com.truehand.service.ProductService;
@@ -33,8 +34,7 @@ public class CatalogAssistanceController {
 
     @PostMapping
     @Transactional
-    public Object ask(@RequestBody Map<String, Object> body)
-        throws com.fasterxml.jackson.core.JsonProcessingException {
+    public Object ask(@RequestBody Map<String, Object> body) {
         String question = features.text(body, "question", 1000),
             key = features.text(body, "requestKey", 36);
         if (!UUID.fromString(key).toString().equals(key)) throw new IllegalArgumentException(
@@ -58,7 +58,7 @@ public class CatalogAssistanceController {
             ) throw new IllegalArgumentException("Request key belongs to another query");
             List<Integer> ids = mapper.readValue(
                 (String) row.remove("ids"),
-                new com.fasterxml.jackson.core.type.TypeReference<>() {}
+                new TypeReference<>() {}
             );
             row.put(
                 "products",

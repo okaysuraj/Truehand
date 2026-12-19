@@ -122,6 +122,17 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
+  verifyEmail: async (code) => {
+    set({ error: null });
+    try {
+      const res = await authService.verifyEmail(code);
+      return res.data;
+    } catch (err) {
+      set({ error: err.message });
+      throw err;
+    }
+  },
+
   logout: async () => {
     set({ user: null, isAuthenticated: false, loading: false, error: null });
     try {
