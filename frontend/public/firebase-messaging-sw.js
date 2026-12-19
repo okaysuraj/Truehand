@@ -1,6 +1,6 @@
 /* Firebase public configuration contains no server credentials. Pin to the app SDK version. */
-importScripts('https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging-compat.js');
 firebase.initializeApp(JSON.parse(new URL(self.location.href).searchParams.get('config')));
 const messaging = firebase.messaging();
 messaging.onBackgroundMessage(async (payload) => {

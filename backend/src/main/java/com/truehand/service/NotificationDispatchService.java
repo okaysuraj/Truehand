@@ -1,6 +1,6 @@
 package com.truehand.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.truehand.security.EncryptedValueConverter;
 import java.time.*;
 import java.util.*;
@@ -55,7 +55,7 @@ public class NotificationDispatchService {
                 encryption.convertToDatabaseColumn(mapper.writeValueAsString(payload)),
                 expires
             );
-        } catch (com.fasterxml.jackson.core.JsonProcessingException failure) {
+        } catch (tools.jackson.core.JacksonException failure) {
             throw new IllegalArgumentException("Invalid notification payload");
         }
     }
@@ -260,9 +260,9 @@ public class NotificationDispatchService {
         try {
             return mapper.readValue(
                 encryption.convertToEntityAttribute(payload),
-                new com.fasterxml.jackson.core.type.TypeReference<>() {}
+                new tools.jackson.core.type.TypeReference<>() {}
             );
-        } catch (com.fasterxml.jackson.core.JsonProcessingException failure) {
+        } catch (tools.jackson.core.JacksonException failure) {
             throw new IllegalStateException("Invalid stored notification");
         }
     }

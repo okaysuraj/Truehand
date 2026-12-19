@@ -1,6 +1,6 @@
 package com.truehand.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.truehand.dto.ProductDTO;
 import com.truehand.security.AccessPolicy;
 import java.math.BigDecimal;

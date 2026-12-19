@@ -116,10 +116,14 @@ export default [
   {
     paths: ["/moderation-restrictions", "/adminsuspiciousactivitylog"],
     feature: "fraud",
+    access: "signedIn",
+    roles: ["ADMIN"],
   },
   {
     paths: ["/reports-queue"],
     feature: "disputes",
+    access: "signedIn",
+    roles: ["ADMIN"],
   },
   {
     paths: ["/admin/banners"],
@@ -130,6 +134,8 @@ export default [
   {
     paths: ["/banner-management"],
     feature: "banners",
+    access: "signedIn",
+    roles: ["ADMIN"],
   },
   {
     paths: ["/admin/refund-approvals"],
@@ -140,6 +146,8 @@ export default [
   {
     paths: ["/refund-approval"],
     feature: "admin-refunds",
+    access: "signedIn",
+    roles: ["ADMIN"],
   },
   {
     paths: ["/admin/delivery-agents"],
@@ -150,6 +158,8 @@ export default [
   {
     paths: ["/delivery-agent-management"],
     feature: "admin-delivery",
+    access: "signedIn",
+    roles: ["ADMIN"],
   },
   {
     paths: ["/admin/product-approvals"],
@@ -172,5 +182,7 @@ export default [
   {
     paths: ["/product-review/:id", "/product-detail-review"],
     feature: "admin-product-approvals",
+    access: "signedIn",
+    roles: ["ADMIN"],
   },
 ];

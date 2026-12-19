@@ -19,109 +19,61 @@ export default function PaymentMethodsScreen({ navigation }) {
     <Screen
       navigation={navigation}
       title="Payment methods"
-      subtitle="Safe, encrypted checkout tailored for authentic craft."
+      subtitle="Choose your payment method securely during checkout."
     >
-      {/* Security Assurance Banner */}
-      <View
-        style={[
-          styles.badgeBanner,
-          highContrast && styles.contrastBorder,
-        ]}
-      >
+      <View style={[styles.badgeBanner, highContrast && styles.contrastBorder]}>
         <View style={styles.badgeIcon}>
           <Icon name="shield-checkmark" size={24} color={colors.primary} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[typography.labelMd, { color: colors.primary }]}>
-            RBI Compliant & 256-Bit Encrypted
+            Encrypted Stripe checkout
           </Text>
           <Text style={styles.bannerText}>
-            Payment credentials are never stored in raw form. All transactions are tokenized for your security.
+            Managing saved payment methods is currently unavailable. Card details
+            are entered securely through Stripe when placing an order and are not
+            stored by TrueHand.
           </Text>
         </View>
       </View>
 
-      {/* Available Payment Options */}
-      <Section title="Accepted at checkout">
+      <Section title="Payment options">
         <Group>
           <Row
-            icon="flash-outline"
-            title="UPI Payments"
-            subtitle="Google Pay, PhonePe, Paytm, BHIM & any UPI ID"
-            onPress={() => {}}
-            trailing={
-              <View style={styles.chip}>
-                <Text style={styles.chipText}>Fastest</Text>
-              </View>
-            }
-          />
-          <Row
             icon="card-outline"
-            title="Credit & Debit Cards"
-            subtitle="Visa, MasterCard, RuPay & American Express"
-            onPress={() => {}}
-          />
-          <Row
-            icon="business-outline"
-            title="Net Banking"
-            subtitle="Over 50+ supported major Indian banks"
-            onPress={() => {}}
+            title="Card checkout via Stripe"
+            subtitle="Complete payment securely when confirming an order in your bag."
+            onPress={() => navigation.navigate('MainTabs', { screen: 'Cart' })}
           />
           <Row
             icon="wallet-outline"
             title="TrueHand Wallet"
-            subtitle="One-tap checkout with your stored store balance"
+            subtitle="View your balance, credits, and transaction history."
             onPress={() => navigation.navigate('Wallet')}
           />
           <Row
-            icon="cash-outline"
-            title="Cash on Delivery"
-            subtitle="Available on eligible verified artisan pieces"
-            last
-            onPress={() => {}}
-          />
-        </Group>
-      </Section>
-
-      {/* Trust & Guarantee */}
-      <Section title="Buyer protection">
-        <Group>
-          <Row
-            icon="lock-closed-outline"
-            title="End-to-End Encryption"
-            subtitle="Industry-standard TLS 1.3 protocol protects every checkout"
-            onPress={() => {}}
-          />
-          <Row
-            icon="refresh-circle-outline"
-            title="Instant Refunds"
-            subtitle="Cancellations or returns refund directly to original method or wallet"
-            onPress={() => {}}
-          />
-          <Row
             icon="ribbon-outline"
-            title="Artisan Authenticity Guarantee"
-            subtitle="100% money back if your craft item is not authentic"
+            title="Authenticity guarantee"
+            subtitle="Learn how TrueHand verifies handmade pieces and artisans."
             last
             onPress={() => navigation.navigate('AuthenticCraft')}
           />
         </Group>
       </Section>
 
-      {/* Action Buttons */}
       <View style={styles.buttonGroup}>
         <Button
-          icon="wallet-outline"
-          onPress={() => navigation.navigate('Wallet')}
+          icon="bag-outline"
+          onPress={() => navigation.navigate('MainTabs', { screen: 'Cart' })}
         >
-          Manage TrueHand Wallet
+          View bag
         </Button>
         <Button
           variant="secondary"
-          icon="cart-outline"
-          onPress={() => navigation.navigate('MainTabs')}
+          icon="wallet-outline"
+          onPress={() => navigation.navigate('Wallet')}
         >
-          Explore handmade collection
+          Open TrueHand Wallet
         </Button>
       </View>
     </Screen>
@@ -154,17 +106,6 @@ const styles = StyleSheet.create({
     ...typography.bodySm,
     color: colors.outline,
     lineHeight: 18,
-  },
-  chip: {
-    backgroundColor: '#D7E5D9',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  chipText: {
-    ...typography.caption,
-    color: colors.primary,
-    fontWeight: '700',
   },
   buttonGroup: {
     gap: 12,

@@ -10,10 +10,10 @@ export default function OrderDetail() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const detail = useOrderDetail(id, user?.id);
+  const [confirmCancel, setConfirmCancel] = React.useState(false);
   const order = detail.order;
   const cancel = () => {
-    if (window.confirm('Cancel this unpaid order? Reserved stock will be released.'))
-      detail.cancel();
+    setConfirmCancel(true);
   };
   const resume = () => {
     const current = detail.resumeOrder();
@@ -35,6 +35,33 @@ export default function OrderDetail() {
             Retry
           </button>
         </p>
+      )}
+      {confirmCancel && (
+        <div
+          role="alert"
+          className="mb-4 p-4 border border-error-red/30 bg-surface-container-low rounded-sm flex flex-wrap items-center justify-between gap-4"
+        >
+          <p className="text-sm">Cancel this unpaid order? Reserved stock will be released.</p>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              className="px-4 py-2 bg-error-red text-white text-xs uppercase tracking-widest rounded-sm"
+              onClick={() => {
+                setConfirmCancel(false);
+                detail.cancel();
+              }}
+            >
+              Confirm cancel
+            </button>
+            <button
+              type="button"
+              className="px-4 py-2 border border-outline-variant text-xs uppercase tracking-widest rounded-sm"
+              onClick={() => setConfirmCancel(false)}
+            >
+              Keep order
+            </button>
+          </div>
+        </div>
       )}
       {order && (
         <div className="space-y-4">

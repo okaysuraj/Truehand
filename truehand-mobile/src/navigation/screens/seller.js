@@ -11,6 +11,7 @@ export default [
   {
     names: ['AvailabilitySettings', 'AvailabilitySettingsScreen'],
     feature: 'seller-availability',
+    roles: ['SELLER', 'ADMIN'],
   },
   {
     names: ['SellerSignup', 'SellerSignupScreen'],
@@ -87,14 +88,17 @@ export default [
   {
     names: ['OrderFulfillment', 'OrderFulfillmentDetail', 'OrderFulfillmentDetailScreen'],
     feature: 'fulfillments',
+    roles: ['SELLER', 'ADMIN'],
   },
   {
     names: ['IncomingOrders', 'IncomingOrdersScreen'],
     feature: 'seller-orders',
+    roles: ['SELLER', 'ADMIN'],
   },
   {
     names: ['SalesAnalyticsScreen'],
     feature: 'seller-analytics',
+    roles: ['SELLER', 'ADMIN'],
     options: {
       title: 'SalesAnalytics',
     },
@@ -102,6 +106,7 @@ export default [
   {
     names: ['PackagingQCScreen'],
     feature: 'fulfillment-checks',
+    roles: ['SELLER', 'ADMIN'],
     options: {
       title: 'PackagingQC',
     },
@@ -109,6 +114,7 @@ export default [
   {
     names: ['ShippingLabelPreviewScreen'],
     feature: 'shipping-label',
+    roles: ['SELLER', 'ADMIN'],
     options: {
       title: 'ShippingLabelPreview',
     },
@@ -116,26 +122,32 @@ export default [
   {
     names: ['ApprovalPending', 'ApprovalPendingScreen', 'BusinessDetails', 'BusinessDetailsScreen'],
     feature: 'seller-verification',
+    roles: ['SELLER', 'ADMIN'],
   },
   {
     names: ['ArtisanConciergeAi', 'ArtisanConciergeAiScreen'],
     component: CatalogAssistance,
+    roles: ['SELLER', 'ADMIN'],
   },
   {
     names: ['AvailabilityToggleScreen', 'AvailabilityToggleScreenScreen'],
     feature: 'seller-availability',
+    roles: ['SELLER', 'ADMIN'],
   },
   {
     names: ['BulkImport', 'BulkImportScreen'],
     component: ProductImport,
+    roles: ['SELLER', 'ADMIN'],
   },
   {
     names: ['CreateDiscount', 'CreateDiscountScreen'],
     feature: 'coupons',
+    roles: ['SELLER', 'ADMIN'],
   },
   {
     names: ['EditListing', 'EditListingScreen'],
     feature: 'product-editor',
+    roles: ['SELLER', 'ADMIN'],
   },
   {
     names: [
@@ -147,6 +159,7 @@ export default [
       'YourCatalogScreen',
     ],
     feature: 'seller-products',
+    roles: ['SELLER', 'ADMIN'],
   },
   {
     names: ['RequestPayout', 'RequestPayoutScreen'],
@@ -156,9 +169,11 @@ export default [
   {
     names: ['SubscriptionPlans', 'SubscriptionPlansScreen'],
     feature: 'subscription-plans',
+    roles: ['SELLER', 'ADMIN'],
   },
   {
     names: ['WithdrawalRequest', 'WithdrawalRequestScreen'],
     component: RequestPayoutScreen,
+    roles: null,
   },
 ];

@@ -23,12 +23,14 @@ export default [
   {
     paths: ["/delivery/onboarding"],
     feature: "delivery-kyc",
+    access: "signedIn",
+    roles: ["DELIVERY", "ADMIN"],
   },
   {
     paths: ["/delivery/dashboard", "/delivery/assigned"],
     feature: "delivery-tasks",
     access: "signedIn",
-    roles: ["DELIVERY", "DELIVERY_BOY", "ADMIN"],
+    roles: ["DELIVERY", "ADMIN"],
   },
   {
     paths: [
@@ -46,13 +48,13 @@ export default [
     ],
     component: OrderTracking,
     access: "signedIn",
-    roles: ["DELIVERY", "DELIVERY_BOY", "ADMIN"],
+    roles: ["DELIVERY", "ADMIN"],
   },
   {
     paths: ["/delivery/proof-of-delivery", "/delivery/pod/:id"],
     feature: "delivery-evidence",
     access: "signedIn",
-    roles: ["DELIVERY", "DELIVERY_BOY", "ADMIN"],
+    roles: ["DELIVERY", "ADMIN"],
   },
   {
     paths: ["/delivery/success", "/track-order"],
@@ -62,19 +64,19 @@ export default [
     paths: ["/delivery/exception/:id", "/delivery/exception"],
     feature: "delivery-exceptions",
     access: "signedIn",
-    roles: ["DELIVERY", "DELIVERY_BOY", "ADMIN"],
+    roles: ["DELIVERY", "ADMIN"],
   },
   {
     paths: ["/delivery/profile"],
     feature: "delivery-profile",
     access: "signedIn",
-    roles: ["DELIVERY", "DELIVERY_BOY", "ADMIN"],
+    roles: ["DELIVERY", "ADMIN"],
   },
   {
     paths: ["/delivery/availability", "/delivery/availability-settings"],
     feature: "delivery-availability",
     access: "signedIn",
-    roles: ["DELIVERY", "DELIVERY_BOY", "ADMIN"],
+    roles: ["DELIVERY", "ADMIN"],
   },
   {
     paths: ["/delivery/contact/:id", "/delivery/contact"],
@@ -85,7 +87,7 @@ export default [
     paths: ["/delivery/performance"],
     feature: "delivery-performance",
     access: "signedIn",
-    roles: ["DELIVERY", "DELIVERY_BOY", "ADMIN"],
+    roles: ["DELIVERY", "ADMIN"],
   },
   {
     paths: ["/location-permission", "/delivery/location-permission"],
@@ -101,18 +103,18 @@ export default [
     paths: ["/delivery/kyc"],
     feature: "delivery-kyc",
     access: "signedIn",
-    roles: ["DELIVERY", "DELIVERY_BOY", "ADMIN"],
+    roles: ["DELIVERY", "ADMIN"],
   },
   {
     paths: ["/delivery/earnings"],
     component: DigitalWallet,
     access: "signedIn",
-    roles: ["DELIVERY", "DELIVERY_BOY", "ADMIN"],
+    roles: ["DELIVERY", "ADMIN"],
   },
   {
     paths: ["/routeoptimization", "/route-optimization"],
     feature: "delivery-routes",
     access: "signedIn",
-    roles: ["DELIVERY", "DELIVERY_BOY", "ADMIN"],
+    roles: ["DELIVERY", "ADMIN"],
   },
 ];

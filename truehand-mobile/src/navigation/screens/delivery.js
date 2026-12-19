@@ -84,6 +84,7 @@ export default [
   {
     names: ['KYC', 'KYCVerification'],
     feature: 'delivery-kyc',
+    roles: ['DELIVERY', 'ADMIN'],
   },
   {
     names: ['NavigationScreenMapView', 'NavigationScreenMapViewScreen'],

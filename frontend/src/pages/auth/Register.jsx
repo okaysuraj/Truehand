@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useAuth } from "../../context/AuthProvider";
 import { useNavigate, Link } from "react-router-dom";
+import Icon from "../../components/Icon";
 
 const Register = () => {
   const { register } = useAuth();
@@ -191,9 +192,7 @@ const Register = () => {
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 onClick={() => setShowPassword(!showPassword)}
               >
-                <span className="material-symbols-outlined text-[20px]">
-                  {showPassword ? "visibility" : "visibility_off"}
-                </span>
+                <Icon name={showPassword ? "eye" : "eyeOff"} size={20} />
               </button>
             </div>
 
@@ -236,9 +235,7 @@ const Register = () => {
               type="submit"
             >
               {loading ? (
-                <span className="material-symbols-outlined animate-spin text-white">
-                  progress_activity
-                </span>
+                <Icon name="spinner" size={22} className="animate-spin text-white" />
               ) : (
                 "Join the Collective"
               )}

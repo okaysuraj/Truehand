@@ -75,7 +75,7 @@ public class DeliveryRoutingService {
         }
         String coordinates;
         try {
-            coordinates = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(
+            coordinates = new tools.jackson.databind.ObjectMapper().writeValueAsString(
                 points
             );
         } catch (Exception failure) {

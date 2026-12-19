@@ -52,7 +52,7 @@ public class FirebaseConfig {
                 String formattedPrivateKey = privateKey.replace("\\n", "\n");
 
                 String jsonConfig =
-                    new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(
+                    new tools.jackson.databind.ObjectMapper().writeValueAsString(
                         java.util.Map.of(
                             "type",
                             "service_account",

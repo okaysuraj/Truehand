@@ -82,7 +82,7 @@ export default function TrackingScreen({ route, navigation }) {
       await api.post(deliveryActionEndpoint(id, path), body);
       setNotice(
         path === 'handover-code'
-          ? 'Handover code sent to the customer via email and SMS.'
+          ? 'Handover code sent to the customer via email.'
           : path === 'verify-otp'
             ? 'Handover code verified successfully.'
             : 'Delivery status updated.',

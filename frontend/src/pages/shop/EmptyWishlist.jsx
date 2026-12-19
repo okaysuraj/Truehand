@@ -1,12 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import Icon from '../../components/Icon';
 
 const EmptyWishlist = () => {
   return (
     <main className="pt-28 pb-20 max-w-container-max mx-auto w-full px-margin-mobile md:px-margin-desktop bg-surface-linen font-body-md text-on-surface min-h-screen flex flex-col items-center justify-center text-center">
       <div className="max-w-md mx-auto space-y-6">
         <div className="w-24 h-24 rounded-full bg-surface-container flex items-center justify-center text-outline-variant mx-auto shadow-sm">
-          <span className="material-symbols-outlined text-5xl">favorite_border</span>
+          <Icon name="heart" size={44} />
         </div>
 
         <div className="space-y-2">

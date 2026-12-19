@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useAuth } from "../../context/AuthProvider";
 import { useNavigate, Link } from "react-router-dom";
+import Icon from "../../components/Icon";
 
 const Login = () => {
   const { login } = useAuth();
@@ -19,7 +20,7 @@ const Login = () => {
       const data = await login(email, password);
       if (data.role === "SELLER") navigate("/seller/dashboard");
       else if (data.role === "ADMIN") navigate("/admin/dashboard");
-      else if (["DELIVERY", "DELIVERY_BOY"].includes(data.role))
+      else if (data.role === "DELIVERY")
         navigate("/delivery/dashboard");
       else navigate("/profile");
     } catch (err) {
@@ -117,9 +118,7 @@ const Login = () => {
             type="submit"
           >
             {loading ? (
-              <span className="material-symbols-outlined animate-spin text-white">
-                progress_activity
-              </span>
+              <Icon name="spinner" size={22} className="animate-spin text-white" />
             ) : (
               "Continue"
             )}

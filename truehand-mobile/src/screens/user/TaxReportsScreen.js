@@ -1,24 +1,12 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
-import {
-  Screen,
-  Text,
-  Button,
-  Group,
-  Row,
-  Section,
-  EmptyState,
-  useAccessibility,
-} from '../../components/ui';
-import Icon from '../../components/ui/Icon';
+import { View } from 'react-native';
+import { Screen, EmptyState } from '../../components/ui';
 import MarketplaceFeature from '../../components/MarketplaceFeature';
 import { useAuthStore } from '../../store/useAuthStore';
-import { colors, typography, radii } from '../../theme/theme';
 
 export default function TaxReportsScreen(props) {
   const user = useAuthStore((s) => s.user);
   const role = user?.role;
-  const { highContrast } = useAccessibility();
 
   if (!user) {
     return (
@@ -43,10 +31,7 @@ export default function TaxReportsScreen(props) {
 
   return (
     <View style={{ flex: 1 }}>
-      <MarketplaceFeature
-        {...props}
-        feature={feature}
-      />
+      <MarketplaceFeature {...props} feature={feature} />
     </View>
   );
 }

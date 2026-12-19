@@ -22,7 +22,7 @@ export default function Navbar() {
       ? "/seller/dashboard"
       : user?.role === "ADMIN"
         ? "/admin/dashboard"
-        : ["DELIVERY", "DELIVERY_BOY"].includes(user?.role)
+        : user?.role === "DELIVERY"
           ? "/delivery/dashboard"
           : "/profile";
   useEffect(() => {

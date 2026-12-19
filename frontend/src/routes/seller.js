@@ -72,6 +72,8 @@ export default [
   {
     paths: ["/seller/approval-pending", "/approval-pending"],
     feature: "seller-verification",
+    access: "signedIn",
+    roles: ["SELLER", "ADMIN"],
   },
   {
     paths: ["/artisan-concierge", "/concierge"],
@@ -123,6 +125,8 @@ export default [
   {
     paths: ["/studio-details", "/seller/studio-details"],
     feature: "seller-studio",
+    access: "signedIn",
+    roles: ["SELLER", "ADMIN"],
   },
   {
     paths: ["/admin/studio-details"],
@@ -133,5 +137,7 @@ export default [
   {
     paths: ["/seller/analytics"],
     feature: "seller-analytics",
+    access: "signedIn",
+    roles: ["SELLER", "ADMIN"],
   },
 ];

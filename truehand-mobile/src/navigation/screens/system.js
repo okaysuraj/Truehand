@@ -5,6 +5,7 @@ import FeatureDirectoryScreen, { FeatureScreen } from '../../screens/common/Feat
 import TabNavigator from '../TabNavigator';
 import LoadingSkeletonScreen from '../../screens/common/LoadingSkeletonScreen';
 import ServiceStatus from '../../components/ServiceStatus';
+import NotFoundScreen from '../../screens/common/NotFoundScreen';
 export default [
   {
     names: ['Splash'],
@@ -29,6 +30,10 @@ export default [
   {
     names: ['LoadingSkeleton', 'LoadingSkeletonScreen'],
     component: LoadingSkeletonScreen,
+  },
+  {
+    names: ['NotFound', 'NotFoundScreen'],
+    component: NotFoundScreen,
   },
   {
     names: [

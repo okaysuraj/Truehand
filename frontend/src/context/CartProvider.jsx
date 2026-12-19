@@ -43,7 +43,6 @@ export const CartProvider = ({ children }) => {
         if (owner.current === userId) {
           const message = err.response?.data?.error || 'Unable to save your cart. Please retry.';
           setError(message);
-          window.alert(message);
         }
         return false;
       }

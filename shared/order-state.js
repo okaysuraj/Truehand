@@ -122,6 +122,7 @@ export function createOrderState({ orderService, cart, auth, api, uuid }) {
           addressId: state.address.id,
           checkoutKey: key,
           promoCode: state.promoCode || null,
+          specialInstructions: state.specialInstructions || '',
           orderItems: checkoutLines(cartItems),
         });
         owner.assert(order);

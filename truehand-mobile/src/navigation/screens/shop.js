@@ -114,6 +114,7 @@ export default [
   {
     names: ['AddEditProduct'],
     component: AddEditProductScreen,
+    roles: ['SELLER', 'ADMIN'],
   },
   {
     names: ['EmptyCart', 'EmptyCartScreen'],

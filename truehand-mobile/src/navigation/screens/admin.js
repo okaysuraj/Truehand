@@ -186,9 +186,11 @@ export default [
   {
     names: ['CreateCampaign', 'CreateCampaignScreen'],
     feature: 'campaigns',
+    roles: ['ADMIN'],
   },
   {
     names: ['RevenueOverview', 'RevenueOverviewScreen'],
     feature: 'revenue',
+    roles: ['ADMIN'],
   },
 ];

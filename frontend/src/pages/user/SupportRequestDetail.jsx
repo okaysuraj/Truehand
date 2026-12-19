@@ -26,6 +26,14 @@ export default function SupportRequestDetail() {
           <p style={{ whiteSpace: 'pre-wrap' }}>{ticket.description}</p>
           <p>Updated: {ticket.lastUpdate}</p>
           {ticket.orderId && <Link to={`/order/${ticket.orderId}`}>Related order</Link>}
+          <div>
+            <Link
+              to={`/features/support-conversation?id=${ticket.id ?? ticketId}`}
+              className="inline-block px-5 py-2.5 bg-forest-green text-white font-label-md text-xs uppercase tracking-widest rounded-lg hover:bg-primary-container transition-colors"
+            >
+              Open live conversation
+            </Link>
+          </div>
         </>
       )}
     </main>

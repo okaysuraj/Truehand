@@ -15,7 +15,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -79,98 +78,63 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth ->
                 auth
-                    .requestMatchers(
-                        new AntPathRequestMatcher("/api/auth/register"),
-                        new AntPathRequestMatcher("/api/auth/login")
-                    )
+                    .requestMatchers("/api/auth/register", "/api/auth/login")
                     .denyAll()
-                    .requestMatchers(new AntPathRequestMatcher("/api/auth/firebase-login", "POST"))
+                    .requestMatchers(HttpMethod.POST, "/api/auth/firebase-login")
                     .permitAll()
-                    .requestMatchers(new AntPathRequestMatcher("/api/payment/webhook", "POST"))
+                    .requestMatchers(HttpMethod.POST, "/api/payment/webhook")
                     .permitAll()
-                    .requestMatchers(
-                        new AntPathRequestMatcher("/actuator/health", "GET"),
-                        new AntPathRequestMatcher("/actuator/health/**", "GET")
-                    )
+                    .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**")
                     .permitAll()
-                    .requestMatchers(new AntPathRequestMatcher("/api/questions/product/*", "GET"))
+                    .requestMatchers(HttpMethod.GET, "/api/questions/product/*")
                     .permitAll()
-                    .requestMatchers(new AntPathRequestMatcher("/api/products/*/view", "POST"))
+                    .requestMatchers(HttpMethod.POST, "/api/products/*/view")
                     .authenticated()
-                    .requestMatchers(
-                        new AntPathRequestMatcher("/api/products/image-search/history", "GET"),
-                        new AntPathRequestMatcher("/api/products/image-search", "POST")
-                    )
+                    .requestMatchers(HttpMethod.GET, "/api/products/image-search/history")
                     .authenticated()
-                    .requestMatchers(
-                        new AntPathRequestMatcher("/api/products/**", HttpMethod.GET.name())
-                    )
-                    .permitAll()
-                    .requestMatchers(
-                        new AntPathRequestMatcher("/api/categories/**", HttpMethod.GET.name())
-                    )
-                    .permitAll()
-                    .requestMatchers(
-                        new AntPathRequestMatcher("/api/reviews/**", HttpMethod.GET.name())
-                    )
-                    .permitAll()
-                    .requestMatchers(
-                        new AntPathRequestMatcher(
-                            "/api/community/commissions",
-                            HttpMethod.GET.name()
-                        )
-                    )
+                    .requestMatchers(HttpMethod.POST, "/api/products/image-search")
                     .authenticated()
-                    .requestMatchers(
-                        new AntPathRequestMatcher("/api/community/**", HttpMethod.GET.name())
-                    )
+                    .requestMatchers(HttpMethod.GET, "/api/products/**")
                     .permitAll()
-                    .requestMatchers(
-                        new AntPathRequestMatcher("/api/social/**", HttpMethod.GET.name())
-                    )
+                    .requestMatchers(HttpMethod.GET, "/api/categories/**")
                     .permitAll()
-                    .requestMatchers(
-                        new AntPathRequestMatcher("/api/products/**", HttpMethod.POST.name())
-                    )
-                    .hasAnyRole("SELLER", "ADMIN")
-                    .requestMatchers(
-                        new AntPathRequestMatcher("/api/products/**", HttpMethod.PUT.name())
-                    )
-                    .hasAnyRole("SELLER", "ADMIN")
-                    .requestMatchers(
-                        new AntPathRequestMatcher("/api/products/**", HttpMethod.DELETE.name())
-                    )
-                    .hasAnyRole("SELLER", "ADMIN")
-                    .requestMatchers(
-                        new AntPathRequestMatcher("/api/categories/**", HttpMethod.POST.name())
-                    )
-                    .hasRole("ADMIN")
-                    .requestMatchers(
-                        new AntPathRequestMatcher("/api/categories/**", HttpMethod.PUT.name())
-                    )
-                    .hasRole("ADMIN")
-                    .requestMatchers(
-                        new AntPathRequestMatcher("/api/categories/**", HttpMethod.DELETE.name())
-                    )
-                    .hasRole("ADMIN")
-                    .requestMatchers(new AntPathRequestMatcher("/api/seller/**"))
-                    .hasAnyRole("SELLER", "ADMIN")
-                    .requestMatchers(new AntPathRequestMatcher("/api/admin/**"))
-                    .hasRole("ADMIN")
-                    .requestMatchers(new AntPathRequestMatcher("/api/promo/quote", "POST"))
+                    .requestMatchers(HttpMethod.GET, "/api/reviews/**")
+                    .permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/community/commissions")
                     .authenticated()
-                    .requestMatchers(
-                        new AntPathRequestMatcher("/api/promo", "POST"),
-                        new AntPathRequestMatcher("/api/promo/**", "DELETE")
-                    )
+                    .requestMatchers(HttpMethod.GET, "/api/community/**")
+                    .permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/social/**")
+                    .permitAll()
+                    .requestMatchers(HttpMethod.POST, "/api/products/**")
                     .hasAnyRole("SELLER", "ADMIN")
-                    .requestMatchers(new AntPathRequestMatcher("/api/delivery/**"))
+                    .requestMatchers(HttpMethod.PUT, "/api/products/**")
+                    .hasAnyRole("SELLER", "ADMIN")
+                    .requestMatchers(HttpMethod.DELETE, "/api/products/**")
+                    .hasAnyRole("SELLER", "ADMIN")
+                    .requestMatchers(HttpMethod.POST, "/api/categories/**")
+                    .hasRole("ADMIN")
+                    .requestMatchers(HttpMethod.PUT, "/api/categories/**")
+                    .hasRole("ADMIN")
+                    .requestMatchers(HttpMethod.DELETE, "/api/categories/**")
+                    .hasRole("ADMIN")
+                    .requestMatchers("/api/seller/**")
+                    .hasAnyRole("SELLER", "ADMIN")
+                    .requestMatchers("/api/admin/**")
+                    .hasRole("ADMIN")
+                    .requestMatchers(HttpMethod.POST, "/api/promo/quote")
+                    .authenticated()
+                    .requestMatchers(HttpMethod.POST, "/api/promo")
+                    .hasAnyRole("SELLER", "ADMIN")
+                    .requestMatchers(HttpMethod.DELETE, "/api/promo/**")
+                    .hasAnyRole("SELLER", "ADMIN")
+                    .requestMatchers("/api/delivery/**")
                     .hasAnyRole("DELIVERY", "ADMIN")
-                    .requestMatchers(new AntPathRequestMatcher("/ws/**"))
+                    .requestMatchers("/ws/**")
                     .permitAll()
-                    .requestMatchers(new AntPathRequestMatcher("/error"))
+                    .requestMatchers("/error")
                     .permitAll()
-                    .requestMatchers(new AntPathRequestMatcher("/h2-console/**"))
+                    .requestMatchers("/h2-console/**")
                     .denyAll()
                     .anyRequest()
                     .authenticated()

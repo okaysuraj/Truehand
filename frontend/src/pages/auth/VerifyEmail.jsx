@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthProvider";
+import Icon from "../../components/Icon";
 
 const VerifyEmail = () => {
   const [searchParams] = useSearchParams();
@@ -45,24 +46,29 @@ const VerifyEmail = () => {
 
           <div className="mb-8">
             {error ? (
-              <span className="material-symbols-outlined text-error-red text-6xl mb-4">
-                error
-              </span>
+              <Icon
+                name="error"
+                size={52}
+                className="text-error-red mx-auto mb-4"
+              />
             ) : !token ? (
-              <span
-                className="material-symbols-outlined text-forest-green text-6xl mb-4"
-                aria-hidden="true"
-              >
-                mark_email_unread
-              </span>
+              <Icon
+                name="mail"
+                size={52}
+                className="text-forest-green mx-auto mb-4"
+              />
             ) : status === "Verifying your email..." ? (
-              <span className="material-symbols-outlined text-forest-green text-6xl animate-spin mb-4">
-                progress_activity
-              </span>
+              <Icon
+                name="spinner"
+                size={52}
+                className="text-forest-green mx-auto animate-spin mb-4"
+              />
             ) : (
-              <span className="material-symbols-outlined text-forest-green text-6xl mb-4">
-                check_circle
-              </span>
+              <Icon
+                name="checkCircle"
+                size={52}
+                className="text-forest-green mx-auto mb-4"
+              />
             )}
 
             <p

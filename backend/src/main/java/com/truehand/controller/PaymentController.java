@@ -60,8 +60,8 @@ public class PaymentController {
             );
         }
         if ("payment_intent.succeeded".equals(event.getType())) {
-            var node = new com.fasterxml.jackson.databind.ObjectMapper().readTree(payload);
-            String intentId = node.path("data").path("object").path("id").asText();
+            var node = new tools.jackson.databind.ObjectMapper().readTree(payload);
+            String intentId = node.path("data").path("object").path("id").asString();
             paymentService.reconcilePayment(com.stripe.model.PaymentIntent.retrieve(intentId));
         }
         if (
@@ -69,12 +69,12 @@ public class PaymentController {
                 event.getType()
             )
         ) {
-            String refundId = new com.fasterxml.jackson.databind.ObjectMapper()
+            String refundId = new tools.jackson.databind.ObjectMapper()
                 .readTree(payload)
                 .path("data")
                 .path("object")
                 .path("id")
-                .asText();
+                .asString();
             var refund = com.stripe.model.Refund.retrieve(refundId);
             if (
                 refund.getMetadata() != null && refund.getMetadata().containsKey("truehandRefundId")
@@ -88,12 +88,12 @@ public class PaymentController {
                 "checkout.session.async_payment_failed"
             ).contains(event.getType())
         ) {
-            String sessionId = new com.fasterxml.jackson.databind.ObjectMapper()
+            String sessionId = new tools.jackson.databind.ObjectMapper()
                 .readTree(payload)
                 .path("data")
                 .path("object")
                 .path("id")
-                .asText();
+                .asString();
             billing.reconcile(com.stripe.model.checkout.Session.retrieve(sessionId));
         }
         return ResponseEntity.ok(java.util.Map.of("received", true));

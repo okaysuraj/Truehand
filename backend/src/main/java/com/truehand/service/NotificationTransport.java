@@ -1,6 +1,6 @@
 package com.truehand.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.net.*;
 import java.net.http.*;
 import java.time.Duration;
@@ -62,7 +62,7 @@ public class NotificationTransport {
         );
         return mapper.readValue(
             response.body(),
-            new com.fasterxml.jackson.core.type.TypeReference<>() {}
+            new tools.jackson.core.type.TypeReference<>() {}
         );
     }
 

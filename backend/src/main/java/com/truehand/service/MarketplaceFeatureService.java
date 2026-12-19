@@ -1,7 +1,7 @@
 package com.truehand.service;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import com.truehand.security.AccessPolicy;
 import java.math.BigDecimal;
 import java.util.*;
@@ -156,7 +156,7 @@ public class MarketplaceFeatureService {
                 String.valueOf(id),
                 mapper.writeValueAsString(details)
             );
-        } catch (com.fasterxml.jackson.core.JsonProcessingException failure) {
+        } catch (tools.jackson.core.JacksonException failure) {
             throw new IllegalArgumentException("Invalid audit details");
         }
     }
@@ -182,7 +182,7 @@ public class MarketplaceFeatureService {
                 rows.get(0).get("catalogUpdatesSince") == null && catalogEnabled(saved)
             ) return savePreferences(id, saved);
             return saved;
-        } catch (com.fasterxml.jackson.core.JsonProcessingException failure) {
+        } catch (tools.jackson.core.JacksonException failure) {
             throw new IllegalStateException("Invalid persisted preferences", failure);
         }
     }
@@ -235,7 +235,7 @@ public class MarketplaceFeatureService {
                 baseline
             );
             return body;
-        } catch (com.fasterxml.jackson.core.JsonProcessingException failure) {
+        } catch (tools.jackson.core.JacksonException failure) {
             throw new IllegalArgumentException("Invalid preferences");
         }
     }

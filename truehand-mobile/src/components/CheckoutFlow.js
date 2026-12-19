@@ -258,6 +258,7 @@ export function OrderReview({ navigation }) {
   const currentOrder = useOrderStore((state) => state.currentOrder);
   const userId = useAuthStore((state) => state.user?.id);
   const promo = usePromoQuote(userId, cartItems);
+  const [isGift, setIsGift] = useState(false);
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState('');
 
@@ -265,6 +266,12 @@ export function OrderReview({ navigation }) {
     currentOrder?.paymentStatus === 'PENDING'
       ? currentOrder.orderItems || []
       : cartItems;
+  const subtotal = items.reduce(
+    (sum, item) =>
+      sum + Number(item.priceAtPurchase ?? item.price ?? 0) * (item.quantity || 1),
+    0,
+  );
+  const estimatedTotal = Math.max(0, subtotal - (promo.discount || 0));
 
   const pay = async () => {
     if (paying) return;
@@ -272,9 +279,10 @@ export function OrderReview({ navigation }) {
     setError('');
     try {
       if (!currentOrder || currentOrder.paymentStatus !== 'PENDING')
-        useOrderStore
-          .getState()
-          .setCheckoutData({ promoCode: promo.quote?.code || null });
+        useOrderStore.getState().setCheckoutData({
+          promoCode: promo.quote?.code || null,
+          specialInstructions: isGift ? 'Gift order' : '',
+        });
       const order = await useOrderStore.getState().createOrder();
       const latest = (await api.get(`/orders/${order.id}`)).data;
       if (latest.paymentStatus !== 'PAID') {
@@ -351,7 +359,7 @@ export function OrderReview({ navigation }) {
         </Text>
       </View>
 
-      {currentOrder && (
+      {currentOrder ? (
         <View
           style={[
             styles.card,
@@ -363,10 +371,60 @@ export function OrderReview({ navigation }) {
           </Text>
           <Text style={styles.total}>{money(currentOrder.totalAmount)}</Text>
         </View>
+      ) : (
+        <View style={styles.card}>
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}
+          >
+            <Text style={[styles.body, { color: colors.outline }]}>Subtotal</Text>
+            <Text style={styles.label}>{money(subtotal)}</Text>
+          </View>
+          {promo.discount > 0 && (
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <Text style={[styles.body, { color: colors.error }]}>
+                Promo discount
+              </Text>
+              <Text style={[styles.label, { color: colors.error }]}>
+                -{money(promo.discount)}
+              </Text>
+            </View>
+          )}
+          <View
+            style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              paddingTop: 8,
+              borderTopWidth: 1,
+              borderTopColor: colors.separator,
+            }}
+          >
+            <Text style={styles.label}>Estimated total</Text>
+            <Text style={styles.total}>{money(estimatedTotal)}</Text>
+          </View>
+        </View>
       )}
 
       {currentOrder?.paymentStatus !== 'PENDING' && (
         <View style={styles.card}>
+          <Button
+            variant={isGift ? 'primary' : 'secondary'}
+            icon="gift-outline"
+            disabled={paying}
+            onPress={() => setIsGift((value) => !value)}
+          >
+            {isGift ? 'Gift order enabled (no pricing on invoice)' : 'Mark as a gift order'}
+          </Button>
           <Field
             label="Promo code"
             accessibilityLabel="Promo code"
@@ -377,7 +435,6 @@ export function OrderReview({ navigation }) {
             autoCapitalize="characters"
             onChangeText={(val) => {
               promo.setCode(val);
-              if (promo.error) promo.apply();
             }}
           />
           <Button

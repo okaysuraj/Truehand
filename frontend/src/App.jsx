@@ -5,6 +5,7 @@ import { CartProvider } from "./context/CartProvider";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import AppRoutes from "./routes/AppRoutes";
+import ErrorBoundary from "./components/ErrorBoundary";
 
 // Full-screen flows provide their own navigation and page layout.
 const fullScreenPaths = [
@@ -50,7 +51,9 @@ function AppLayout() {
         tabIndex={-1}
         className={`app-content flex-1 ${fullScreen ? "fullscreen-content" : ""} ${["/login", "/delivery/login", "/delivery/verify-otp", "/register", "/forgot-password", "/reset-password", "/verify-email", "/verify-otp"].includes(pathname) ? "auth-page" : ""}`}
       >
-        <AppRoutes key={pathname + search} />
+        <ErrorBoundary>
+          <AppRoutes key={pathname + search} />
+        </ErrorBoundary>
       </div>
       {!fullScreen && <Footer />}
     </div>

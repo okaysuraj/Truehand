@@ -6,6 +6,7 @@ import api from '../../services/api';
 import { checkoutLines, checkoutFingerprint } from '../../../../shared/cart-contract';
 import { createPromoQuoteHook } from '../../../../shared/promo-quote';
 import { useStripe, useElements, CardElement } from '@stripe/react-stripe-js';
+import Icon from '../../components/Icon';
 const usePromoQuote = createPromoQuoteHook(React, api);
 const Checkout = () => {
   const stripe = useStripe();
@@ -29,6 +30,7 @@ const Checkout = () => {
     promo.error || (promo.quote ? 'Offer checked. Discount: INR ' + promoDiscount.toFixed(2) : '');
   const [loading, setLoading] = useState(false);
   const [isGift, setIsGift] = useState(false);
+  const [pendingTotalConfirm, setPendingTotalConfirm] = useState(null);
   React.useEffect(() => {
     if (user) {
       api
@@ -68,18 +70,18 @@ const Checkout = () => {
     );
   }
   const handleApplyPromo = promo.apply;
-  const handlePlaceOrder = async (e) => {
-    e.preventDefault();
+  const submitOrder = async (acceptChangedTotal = false) => {
     if (!addressId) {
-      alert('Please select a saved delivery address');
+      setErrorMessage('Please select a saved delivery address');
       return;
     }
     if (!stripe || !elements) {
-      alert('Stripe has not loaded yet.');
+      setErrorMessage('Stripe has not loaded yet. Please wait a moment and retry.');
       return;
     }
     setLoading(true);
     setErrorMessage('');
+    setPendingTotalConfirm(null);
     try {
       // Persist the pending order first; the server determines all prices and discounts.
       if (!pendingOrder.current) {
@@ -108,15 +110,11 @@ const Checkout = () => {
         navigate('/order-success?id=' + order.id);
         return;
       }
-      if (
-        Number(order.totalAmount) !== Number(total.toFixed(2)) &&
-        !window.confirm(
-          'The current order total is INR ' +
-            Number(order.totalAmount).toFixed(2) +
-            '. Continue with payment?',
-        )
-      )
+      if (!acceptChangedTotal && Number(order.totalAmount) !== Number(total.toFixed(2))) {
+        setPendingTotalConfirm(Number(order.totalAmount).toFixed(2));
+        setLoading(false);
         return;
+      }
       const { data: intentData } = await api.post('/payment/create-intent', {
         orderId: order.id,
       });
@@ -133,7 +131,7 @@ const Checkout = () => {
         },
       });
       if (error) {
-        alert(`Payment failed: ${error.message}`);
+        setErrorMessage(`Payment failed: ${error.message}`);
         setLoading(false);
         return;
       }
@@ -141,7 +139,6 @@ const Checkout = () => {
         const res = await api.post(`/payment/orders/${order.id}/confirm`);
         if (res.data.paymentStatus !== 'PAID') throw new Error('Payment verification is pending');
         await refreshCart();
-        alert(`Order Placed Successfully! Order #${res.data.orderNumber}`);
         navigate(`/order-success?id=${res.data.id}`);
       }
     } catch (err) {
@@ -150,12 +147,45 @@ const Checkout = () => {
       setLoading(false);
     }
   };
+  const handlePlaceOrder = (e) => {
+    e.preventDefault();
+    submitOrder(false);
+  };
   return (
     <main className="pt-32 pb-section-gap max-w-container-max mx-auto px-margin-desktop">
       {errorMessage && (
         <p role="alert" className="text-error-red mb-4">
           {errorMessage}
         </p>
+      )}
+      {pendingTotalConfirm && (
+        <div
+          role="alert"
+          className="mb-4 p-4 border border-forest-green/30 bg-surface-container-low rounded-sm flex flex-wrap items-center justify-between gap-4"
+        >
+          <p className="text-sm text-on-surface">
+            The current server order total is <strong>INR {pendingTotalConfirm}</strong>. Continue
+            with payment?
+          </p>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => submitOrder(true)}
+              className="px-4 py-2 bg-forest-green text-white text-xs uppercase tracking-widest rounded-sm"
+            >
+              Confirm &amp; pay
+            </button>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => setPendingTotalConfirm(null)}
+              className="px-4 py-2 border border-outline-variant text-xs uppercase tracking-widest rounded-sm"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
       )}
       {!import.meta.env.VITE_STRIPE_PUBLIC_KEY && (
         <p role="alert" className="text-error-red mb-4">
@@ -167,7 +197,7 @@ const Checkout = () => {
         <div className="flex items-center justify-between relative">
           <div className="flex flex-col items-center z-10">
             <div className="w-10 h-10 rounded-full bg-forest-green text-white flex items-center justify-center mb-stack-sm">
-              <span className="material-symbols-outlined text-[20px]">check</span>
+              <Icon name="check" size={18} />
             </div>
             <span className="font-label-md text-label-md text-on-surface">Cart</span>
           </div>
@@ -277,7 +307,7 @@ const Checkout = () => {
           {/* Additional Options */}
           <section className="pt-stack-lg">
             <div className="flex items-center gap-stack-md p-stack-md bg-surface-container-low border border-dashed border-outline-variant rounded-sm">
-              <span className="material-symbols-outlined text-forest-green">redeem</span>
+              <Icon name="gift" size={22} className="text-forest-green" />
               <div className="flex-1">
                 <p className="font-label-md text-label-md text-on-surface">Is this a gift?</p>
                 <p className="text-label-sm font-label-sm text-on-surface-variant">
@@ -395,7 +425,7 @@ const Checkout = () => {
               {loading ? 'Processing...' : 'Place Order & Pay'}
             </button>
             <div className="mt-stack-md flex items-center justify-center gap-2 text-on-surface-variant opacity-60">
-              <span className="material-symbols-outlined text-[16px]">verified_user</span>
+              <Icon name="shieldCheck" size={16} />
               <span className="text-label-sm font-label-sm">Secure Encrypted Transaction</span>
             </div>
           </div>

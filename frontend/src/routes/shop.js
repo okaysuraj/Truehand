@@ -19,6 +19,7 @@ export default [
   {
     paths: ["/available-rewards", "/rewards"],
     feature: "offers",
+    access: "signedIn",
   },
   {
     paths: ["/artisan/:id", "/artisan-profile-1"],
@@ -130,6 +131,7 @@ export default [
   {
     paths: ["/cancel-order/:id", "/cancel-order"],
     feature: "orders",
+    access: "signedIn",
   },
   {
     paths: ["/reorder/:id", "/reorder"],
